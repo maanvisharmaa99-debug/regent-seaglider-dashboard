@@ -1,788 +1,702 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Can a Seaglider Route Make Money</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator economics · REGENT Seagliders in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* Layout: full-bleed 3D world, floating glass cards. One side card, one legend, one KPI strip. */
-  :root{
-    --ink:#0B2545; --mute:#5a6779; --line:#d3dae4; --glass:rgba(255,255,255,.88);
-    --gain:#2a78d6; --loss:#d03b3b; --mid:#bdbcb6;
-    --display:"Poppins","Avenir Next","Segoe UI",system-ui,sans-serif;
-    --body:"Inter","Avenir Next","Segoe UI",system-ui,sans-serif;
-    color-scheme:light;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#cfe6f5;color:var(--ink);font:14px/1.45 var(--body);overflow:hidden}
-  canvas{display:block;touch-action:none}
-  .glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 6px 24px rgba(30,60,100,.12)}
-  #top{position:fixed;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;z-index:2}
-  #top>nav,#top>button{pointer-events:auto}
-  #title{pointer-events:none;max-width:min(40vw,520px)}
-  #title h1{margin:0;font:700 22px/1.1 var(--display);letter-spacing:-.01em}
-  #title p{margin:3px 0 0;color:var(--mute);font-size:12px}
-  #kpis{position:fixed;top:16px;right:16px;display:flex;gap:8px;pointer-events:none;transition:right .35s,opacity .25s}
-  body.card #kpis{right:368px}
-  .kpi{padding:8px 14px;min-width:84px}
-  .kpi b{display:block;font:700 18px/1.15 var(--display);font-variant-numeric:tabular-nums}
-  .kpi span{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
-  #legend{position:fixed;left:16px;bottom:16px;padding:12px 14px;width:268px;font-size:12px}
-  #legend h3{margin:0 0 6px;font:600 11px var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
-  #legend .bar{height:10px;border-radius:5px}
-  #legend .scale{display:flex;justify-content:space-between;gap:6px;margin:3px 0 10px;color:var(--mute);font-variant-numeric:tabular-nums}
-  #legend .row{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
-  #legend .row span{display:inline-flex;align-items:center;gap:5px}
-  #legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-  #legend p{margin:0;color:var(--mute)}
-  #reset{font:500 12px var(--body);color:var(--ink);padding:6px 12px;cursor:pointer;border-radius:999px}
-  #nav{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;max-width:calc(100vw - 32px)}
-  #nav a{font:600 12.5px var(--display);color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:9px;white-space:nowrap}
-  #nav a:hover{background:#fff}
-  #nav a[aria-current=page]{background:#0B2545;color:#fff}
-  #nav a:focus-visible{outline:2px solid #F26B3A;outline-offset:2px}
-  #title h1,#title p{text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px rgba(255,255,255,.9)}
-  #title h1 em{font-style:normal;color:#F26B3A}
-  #reset:hover{background:#fff}
-  button:focus-visible{outline:2px solid var(--gain);outline-offset:2px}
-  #tip{position:fixed;pointer-events:none;padding:5px 10px;font-size:12px;font-weight:500;display:none;white-space:nowrap;border-radius:8px}
-  #panel{position:fixed;top:12px;right:12px;bottom:12px;width:336px;padding:22px 20px;transform:translateX(calc(100% + 24px));transition:transform .35s ease;overflow:auto}
-  #panel.open{transform:none}
-  #pTag{font:600 11px var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--mute)}
-  #pName{margin:4px 0 2px;font:700 26px/1.1 var(--display);letter-spacing:-.01em}
-  #pSub{color:var(--mute);font-size:13px;margin-bottom:14px}
-  #pPill{display:none;align-items:center;gap:6px;font:600 12px var(--body);padding:4px 10px;border-radius:999px;margin-bottom:12px}
-  #pPill.good{display:inline-flex;background:#e3eefb;color:#184f95}
-  #pPill.bad{display:inline-flex;background:#fbe5e5;color:#9c2323}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-bottom:14px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .grid div{background:#fff;padding:10px 12px;min-width:0}
-  .grid b{display:block;font:700 19px/1.2 var(--display);font-variant-numeric:tabular-nums}
-  .grid span{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-  #pIns{margin:0;font-size:14px;line-height:1.5}
-  #close{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--mute);font-size:26px;line-height:1;cursor:pointer;border-radius:8px;padding:2px 8px}
-  #close:hover{background:#eef2f7;color:var(--ink)}
-  #hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:var(--ink);background:var(--glass);border-radius:999px;padding:6px 14px;font-size:12px;pointer-events:none;text-align:center}
-  #load{position:fixed;inset:0;display:grid;place-items:center;background:#cfe6f5;color:var(--mute);transition:opacity .6s}
-  @media(min-width:761px){body.card #kpis{opacity:0;pointer-events:none}}
-  @media(max-width:760px){
-    #nav a{padding:6px 9px;font-size:11.5px}#title{max-width:calc(100vw - 32px)}
-    body.card #kpis{right:16px}
-    #kpis{top:auto;bottom:16px;right:16px}.kpi:nth-child(n+3){display:none}
-    #legend{display:none}#hint{display:none}
-    #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:50%;transform:translateY(calc(100% + 16px))}
-    #panel.open{transform:none}#title h1{font-size:18px}
-  }
+/* VOICE work: a newspaper graphics desk reading of a young company's order book
+   IDEA a marine pilot chart: white paper, sea fields, soundings in fine type, orange buoys for what matters
+   PICTURE the world chart of customers (orders view) and a port chart with water routes and the 160 nm ring (route view)
+   COLOUR white ground, navy ink #0b2545, sea teal #0f9aa8 in wide fields, signal orange #e8582a as the one accent
+   TYPE Barlow Semi Condensed for figures and titles + Barlow for text
+   LAYOUT title and view switch, filters, four flip tiles, full-bleed sea chart with a customer panel; two chart rows; timeline; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1724);--ink:light-dark(#0b2545,#e6eff5);--mut:light-dark(#566779,#9db0c1);--rule:light-dark(#dde5eb,#22374b);--panel:light-dark(#f3f7f9,#11253a);--sea:light-dark(#d9eff2,#0e2b3b);--land:light-dark(#ffffff,#1b3246);--coast:light-dark(#adc3cf,#3a5870);--teal:light-dark(#0f9aa8,#38c2cf);--tealS:light-dark(#b5e2e7,#1f5866);--or:light-dark(#e8582a,#ff7d4f);--grey:light-dark(#9aa8b4,#5d7285)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-t{font-family:Poppins,Inter,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:28px 0 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:start}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px}
+.brand svg{width:40px;height:20px;color:var(--ink)}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;margin:10px 0 6px;font-weight:700;text-wrap:balance}
+.dek{color:var(--mut);margin:0;max-width:70ch;font-size:15px}
+.views{display:flex;border:1px solid var(--rule);border-radius:12px;padding:3px;gap:2px;background:var(--panel)}
+.views a{padding:9px 16px;border-radius:9px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;min-height:40px;display:flex;align-items:center}
+.views a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+select{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;min-height:40px}
+.lbl{font-size:14px;color:var(--mut);margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;padding-bottom:18px}
+.kpi{border:1px solid var(--rule);border-radius:14px;padding:12px 14px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"l l" "v s" "c s";gap:2px 12px;background:var(--bg)}
+.kl{grid-area:l;font-size:14px;color:var(--mut)}
+.kv{grid-area:v;display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.kc{grid-area:c;font-size:13px;color:var(--mut);white-space:nowrap}
+.kc b{color:var(--teal);font-weight:600}
+.spark{grid-area:s;width:100%;height:46px;align-self:center}
+.flip{display:inline-flex;gap:3px}
+.dg,.sp{font:600 28px/1 Poppins,sans-serif;font-variant-numeric:tabular-nums}
+.dg{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:5px 5px 4px;min-width:26px;text-align:center;position:relative}
+.dg{animation:roll .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes roll{from{transform:translateY(-55%);opacity:0}to{transform:none;opacity:1}}
+.dg::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.sp{padding:5px 0}
+.ku{font-size:14px;color:var(--mut)}
+.sea{background:var(--sea)}
+.mapwrap{position:relative;max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#map{height:clamp(360px,52vw,560px)}
+.panel{position:absolute;left:max(4vw,16px);top:16px;bottom:16px;width:280px;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.crumb{font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crumb button{font:600 15px Inter,sans-serif;background:none;border:0;color:var(--teal);cursor:pointer;padding:4px 0}
+.pm{margin:0;font-size:14px;color:var(--mut)}
+.plist{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border-top:1px solid var(--rule)}
+.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 2px;border-bottom:1px solid var(--rule);cursor:pointer;font-size:15px;line-height:1.25}
+.plist li:hover,.plist li.hi{background:var(--panel)}
+.plist small{display:block;color:var(--mut);font-size:13px}
+.plist .n{font:600 16px Poppins,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.plist .nd{color:var(--mut);font-weight:500;font-size:13px}
+.ct{fill:var(--land);stroke:var(--coast);stroke-width:.6}
+.ct.on{fill:var(--tealS);cursor:pointer}
+.ct.on:hover{fill:color-mix(in srgb,var(--teal) 45%,var(--tealS))}
+.mk{fill:var(--teal);fill-opacity:.85;stroke:var(--bg);stroke-width:1.5;cursor:pointer}
+.mk.nd{fill:var(--bg);fill-opacity:1;stroke:var(--teal);stroke-width:2;stroke-dasharray:3 2}
+.mk.hi{fill:var(--or);stroke:var(--bg)}
+.mk.nd.hi{stroke:var(--or);fill:var(--bg)}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.mapnote{font-size:13px;color:var(--mut);padding:8px 0 0}
+.band{padding:28px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+.card h2{font-size:22px;line-height:1.15;margin:0 0 4px;font-weight:700;text-wrap:balance}
+.card .sub{margin:0 0 14px;color:var(--mut);font-size:14px}
+#book{min-height:300px}
+.gl{stroke:var(--rule)}
+.ax{fill:var(--mut);font-size:12px;stroke-width:3px}
+.heat{display:grid;gap:3px;font-size:14px}
+.heat .h{color:var(--mut);font-size:13px;text-align:center}
+.heat .t{display:flex;align-items:center;font-size:14px;line-height:1.15;padding-right:6px}
+.heat .t.sel{font-weight:600;color:var(--or)}
+.hc{height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 16px Poppins,sans-serif;background:var(--panel)}
+.rows{display:grid;gap:2px}
+.lr{display:grid;grid-template-columns:minmax(7.5em,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}
+.ln{font-size:15px;line-height:1.2}
+.ln small{display:block;font-size:13px;color:var(--mut)}
+.lt{position:relative;height:26px}
+.stem{position:absolute;left:0;top:12px;height:2px;background:var(--teal)}
+.first{position:absolute;top:7px;width:12px;height:12px;border-radius:50%;border:2px solid var(--grey);background:var(--bg);margin-left:-6px}
+.lt svg{position:absolute;top:2px;width:44px;height:22px;margin-left:-22px;color:var(--ink)}
+.lv{font:600 18px Poppins,sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:absolute;left:0;top:5px;height:16px;border-radius:3px;background:var(--teal)}
+.bar.w{background:var(--grey)}
+.bar.f{background:var(--ink)}
+.nd-list{font-size:14px;color:var(--mut);margin:12px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px;align-items:center}
+.legend i{display:inline-block;vertical-align:-2px;margin-right:5px}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));border-top:2px solid var(--ink)}
+.yr{padding:8px 10px 10px 0;border-left:1px solid var(--rule);padding-left:10px}
+.yr:first-child{border-left:0;padding-left:0}
+.yr h3{margin:0 0 6px;font-size:20px}
+.ev{font-size:14px;line-height:1.3;margin:0 0 8px}
+.ev time{display:block;font-size:12px;color:var(--mut)}
+.ev.o{color:var(--teal)}
+.ev.next{color:var(--or);font-weight:600}
+footer{border-top:1px solid var(--rule);margin-top:12px;padding:20px 0 40px;font-size:14px;color:var(--mut)}
+footer a{color:var(--teal)}
+details summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+.src{columns:2 320px;padding-left:18px}
+.src li{margin:0 0 4px;break-inside:avoid}
+#tip{position:fixed;z-index:9;max-width:280px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:8px;pointer-events:none}
+#tip b{font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}
+.why{margin:2px 0 14px;color:var(--mut);font-size:15px}
+.specs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin:2px 0 14px}
+.specs b{font:600 18px Poppins,sans-serif}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+#rmap{min-height:520px}
+.rside{padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.big{font:700 clamp(36px,5vw,52px)/1 Poppins,sans-serif}
+.sum p{margin:6px 0 0;font-size:15px}
+.catch{border-left:3px solid var(--or);padding:6px 10px;background:var(--panel);font-size:15px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:600;color:var(--mut);font-size:13px;text-align:right;padding:6px 6px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{white-space:normal}
+tr.out td{color:var(--mut)}
+.pill{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tealS);color:var(--ink)}
+tr.out .pill{background:var(--panel);color:var(--mut)}
+.coast{fill:var(--land);stroke:var(--coast);stroke-width:.8}
+.ring{fill:var(--or);fill-opacity:.06;stroke:var(--or);stroke-width:1.5;stroke-dasharray:6 5}
+.rt{fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rt.out{stroke:var(--grey);stroke-width:1.3;stroke-dasharray:4 4}
+.pt{fill:var(--ink);stroke:var(--bg);stroke-width:2;cursor:pointer}
+.pt.o{fill:var(--or);r:8}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+.scroll{overflow-x:auto}
+.views{flex-wrap:wrap}
+.lvl{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px}
+.lvl.Lower{background:var(--tealS);color:var(--ink)}
+.lvl.Medium{background:color-mix(in srgb,var(--grey) 35%,var(--bg));color:var(--ink)}
+.lvl.Higher{background:color-mix(in srgb,var(--or) 22%,var(--bg));color:var(--ink)}
+.flag{display:inline-block;font-size:13px;line-height:1.3;border:1px solid var(--rule);border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0;color:var(--ink)}
+.stackbar{display:flex;height:54px;border-radius:10px;overflow:hidden;margin:6px 0 8px}
+.stackbar div{display:flex;align-items:center;padding:0 10px;color:var(--bg);font:600 15px Poppins,sans-serif;white-space:nowrap;overflow:hidden}
+.sb-Lower{background:var(--teal)}.sb-Medium{background:var(--grey)}.sb-Higher{background:var(--or)}
+.risk-t td{white-space:normal;vertical-align:top;text-align:left}
+.risk-t td.num{text-align:right;white-space:nowrap}
+.risk-t th{text-align:left}
+.risk-t a{color:var(--teal)}
+.todo{margin:0;padding-left:20px}
+.todo li{margin:0 0 10px}
+.egrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.ctl{display:grid;gap:12px;border:1px solid var(--rule);border-radius:14px;padding:16px;background:var(--panel)}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ctl output{font:600 15px Poppins,sans-serif;white-space:nowrap}
+.ctl select{width:100%}
+input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+.src-tag{font-size:12px;color:var(--mut);margin-top:-6px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:10px 0 18px}
+.res div{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
+.res b{display:block;font:700 30px/1.1 Poppins,sans-serif;font-variant-numeric:tabular-nums}
+.res span{font-size:13px;color:var(--mut)}
+.warn{color:var(--or);font-weight:600}
+#sens{min-height:260px}
+@media(max-width:900px){.egrid{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.rgrid{grid-template-columns:minmax(0,1fr)}#rmap{min-height:380px}}
+@media(max-width:760px){.panel{position:static;width:auto;margin:0 16px 16px;max-height:340px}header{grid-template-columns:minmax(0,1fr)}.views{justify-self:start}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;text-align:left;white-space:normal}.stack td::before{content:attr(data-l)": ";color:var(--mut);font-size:13px}.stack td:first-child{grid-column:1/-1;font-weight:600}.stack td:first-child::before{content:none}.lr{grid-template-columns:minmax(6.5em,8.5em) minmax(0,1fr) 2.8em}.dg,.sp{font-size:24px}.dg{min-width:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---- Manvi's Power BI look: Poppins + Inter, light canvas, white rounded cards, icons in orange circles ---- */
+:root{--bg:light-dark(#F4F6F8,#0d1724);--card:light-dark(#ffffff,#152233);--ink:light-dark(#0B2545,#e8eef5);--mut:light-dark(#6B7280,#9fb0c2);--rule:light-dark(#E6EBF0,#26384c);--panel:light-dark(#F4F6F8,#1b2b3f);--sea:light-dark(#DCEFF2,#0f2a3a);--land:light-dark(#ffffff,#22374d);--coast:light-dark(#b8cad6,#3a5870);--teal:light-dark(#13A7B5,#3cc4d1);--tealS:light-dark(#8FD3DB,#1f5866);--or:light-dark(#F26B3A,#ff8457);--grey:light-dark(#A7B4C2,#5d7285);--sh:0 8px 24px light-dark(rgba(11,37,69,.08),rgba(0,0,0,.35))}
+body{font-size:15.5px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 28px;align-items:center;padding:30px 0 6px}
+.brand{font:500 14px Inter,sans-serif;color:var(--mut);gap:8px}
+.brand svg{width:34px;height:17px}
+.ttl{font:700 clamp(34px,4.6vw,56px)/1.02 Poppins,sans-serif;letter-spacing:-.02em;margin:8px 0 10px;color:var(--ink)}
+.ttl em{font-style:normal;color:var(--or)}
+.lede{font:600 clamp(18px,1.8vw,22px)/1.3 Poppins,sans-serif;margin:0 0 6px;color:var(--ink);text-wrap:balance}
+.dek{font-size:14.5px}
+.hero-art{width:100%;max-height:230px}
+.views{display:flex;flex-wrap:wrap;gap:8px;border:0;background:transparent;padding:10px 0 4px;justify-self:start}
+.views a{background:var(--card);box-shadow:var(--sh);border-radius:12px;color:var(--ink);font:600 15px Poppins,sans-serif;padding:10px 18px}
+.views a[aria-current=page]{background:var(--ink);color:var(--card);box-shadow:none}
+.chip{background:var(--card);border:0;box-shadow:0 2px 8px light-dark(rgba(11,37,69,.08),rgba(0,0,0,.3));font:500 14px Inter,sans-serif;border-radius:10px}
+.chip[aria-pressed=true]{background:var(--or);color:#fff;border-color:transparent}
+select{background:var(--card);border:1px solid var(--rule);border-radius:10px;font-family:Inter,sans-serif}
+.kpi{background:var(--card);border:0;border-radius:18px;box-shadow:var(--sh);padding:16px 16px 14px;grid-template-columns:auto minmax(0,1fr) minmax(0,38%);grid-template-areas:"i l s" "i v s" "i c s";gap:2px 14px;align-items:center}
+.kic{grid-area:i;width:50px;height:50px;border-radius:50%;background:color-mix(in srgb,var(--or) 14%,transparent);display:grid;place-items:center}
+.kic svg{width:26px;height:26px;fill:var(--or)}
+.kic.sm{display:inline-grid;width:30px;height:30px;vertical-align:middle;margin-right:8px}
+.kic.sm svg{width:17px;height:17px}
+.kl{font:500 13.5px Inter,sans-serif;color:var(--mut)}
+.flip{gap:0}
+.dg,.sp{font:700 30px/1.1 Poppins,sans-serif;font-variant-numeric:tabular-nums}
+.dg{background:none;border:0;padding:0;min-width:0;border-radius:0}
+.dg::after{display:none}
+.sp{padding:0}
+.kc{font-size:12.5px}
+.kc b{color:var(--teal)}
+.sea:not(.fig){padding:0 max(4vw,16px)}
+.mapwrap{border-radius:20px;overflow:hidden;background:var(--sea);box-shadow:var(--sh)}
+.panel{background:var(--card);border:0;border-radius:16px;box-shadow:var(--sh)}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:20px 22px}
+.two{gap:22px}
+.band{padding:22px 0}
+.card h2{font:600 19px/1.25 Poppins,sans-serif;letter-spacing:-.01em}
+.card .sub{font-size:13.5px}
+.tl{border-top:0;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:14px 18px;margin-top:14px}
+.yr h3{font:700 18px Poppins,sans-serif;color:var(--or)}
+.lv{font:600 16px Poppins,sans-serif}
+.hc{font:600 15px Poppins,sans-serif;border-radius:8px}
+.lt svg{color:var(--ink)}
+.rgrid{background:var(--card);border:0;border-radius:20px;box-shadow:var(--sh)}
+.rside{background:var(--card)}
+.big{font:700 clamp(34px,4.4vw,48px)/1 Poppins,sans-serif;color:var(--or)}
+.specs{gap:10px 22px}
+.specs b{font:600 16px Poppins,sans-serif}
+.ctl{background:var(--card);border:0;border-radius:20px;box-shadow:var(--sh)}
+.res div{background:var(--card);border:0;border-radius:16px;box-shadow:var(--sh)}
+.res b{font:700 28px/1.1 Poppins,sans-serif}
+#econH{font-family:Poppins,sans-serif!important;font-weight:600!important;font-size:clamp(20px,2.2vw,26px)!important}
+th{background:var(--panel);font:600 12.5px Inter,sans-serif;color:var(--mut)}
+.stackbar{border-radius:12px;height:58px}
+.stackbar div{font:600 15px Poppins,sans-serif}
+.catch{border-left-color:var(--or);border-radius:0 10px 10px 0}
+.pill{background:color-mix(in srgb,var(--teal) 18%,transparent)}
+footer{border-top:0}
+.mapnote{padding:10px 0 0}
+.kpi{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"i l" "i v" "s s" "c c";gap:2px 14px}
+.kv{flex-wrap:wrap;row-gap:0}
+.spark{height:38px;margin-top:6px}
+.kl{line-height:1.25}
+.sea:not(.fig){background:transparent}
+.tl{grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr))}
+.note a{color:var(--teal)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.hero-art{max-height:170px;order:-1}}
+@media(max-width:600px){.dg,.sp{font-size:26px}.kic{width:42px;height:42px}.kic svg{width:22px;height:22px}}
+
+/* ---- 3D site additions ---- */
+:root{color-scheme:light}
+body{background:var(--bg)}
+.hero3{display:block;padding:26px 0 4px}
+.hero3 .lede{max-width:46ch}
+.hero3 .ttl{font-size:clamp(30px,4vw,48px)}
+.views .ext{background:transparent;box-shadow:none;border:1px dashed var(--rule);color:var(--mut)}
+.filters{padding:12px 0 14px}
+.fgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fgroup>.lbl{margin-right:2px}
+.stagewrap{display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--card);border-radius:20px;box-shadow:var(--sh);overflow:hidden;height:clamp(500px,72vh,760px)}
+.stagewrap.noside{grid-template-columns:minmax(0,1fr)}
+.stagewrap.wide{grid-template-columns:310px minmax(0,1fr)}
+.side3d{padding:14px;display:flex;flex-direction:column;gap:9px;overflow:auto;border-right:1px solid var(--rule);background:var(--card)}
+.side3d .plist{flex:1}
+.stagebox{position:relative;min-height:0;background:linear-gradient(180deg,#d8eef6 0%,#eef7fa 55%,#f6fafb 100%)}
+.stage{position:absolute;inset:0}
+.stage canvas{display:block;width:100%!important;height:100%!important}
+.ov{position:absolute;z-index:2}
+#reset3d{top:12px;left:12px;font:600 13px Poppins,sans-serif;color:var(--ink);background:var(--card);border:0;border-radius:999px;padding:8px 14px;box-shadow:0 2px 10px rgba(11,37,69,.12);cursor:pointer;min-height:36px}
+#reset3d:hover{background:#fff}
+.legend3d{left:12px;bottom:12px;max-width:min(340px,calc(100% - 24px));background:rgba(255,255,255,.93);backdrop-filter:blur(6px);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.4;box-shadow:0 2px 12px rgba(11,37,69,.10)}
+.legend3d b{font:600 12.5px Poppins,sans-serif}
+.legend3d .row{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.legend3d i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.legend3d .note{color:var(--mut);margin-top:4px;font-size:12px}
+.hint3d{bottom:12px;right:12px;font-size:12px;color:var(--mut);background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px;pointer-events:none}
+#card3d{top:12px;right:12px;bottom:12px;width:min(330px,calc(100% - 24px));background:var(--card);border-radius:16px;box-shadow:0 8px 30px rgba(11,37,69,.18);padding:16px 16px 14px;overflow:auto;transform:translateX(calc(100% + 30px));transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:3}
+#card3d{visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+#card3d.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+#card3d .x{position:absolute;top:8px;right:8px;border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer;border-radius:8px;padding:4px 9px;min-height:36px}
+#card3d .x:hover{background:var(--panel);color:var(--ink)}
+.ctag{font:600 11.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+#card3d h3{font:700 21px/1.15 Poppins,sans-serif;margin:4px 30px 2px 0}
+#card3d h4{font:600 14px Poppins,sans-serif;margin:14px 0 6px}
+.csub{margin:0 0 10px;color:var(--mut);font-size:13.5px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.cgrid div{padding:9px 11px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cgrid div:nth-child(2n){border-right:0}
+.cgrid div:nth-last-child(-n+2){border-bottom:0}
+.cgrid b{display:block;font:700 18px/1.15 Poppins,sans-serif;font-variant-numeric:tabular-nums}
+.cgrid span{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.deal{border-top:1px solid var(--rule);padding:8px 0;font-size:13.5px}
+.deal time{display:block;font-size:12px;color:var(--mut)}
+.deal p{margin:3px 0;color:var(--mut);font-size:13px;line-height:1.4}
+.deal a,#card3d a{color:var(--teal);font-weight:600}
+.pillr{display:inline-block;font:600 12.5px Inter,sans-serif;padding:3px 10px;border-radius:999px;margin:2px 4px 6px 0}
+.pillr.good{background:color-mix(in srgb,var(--teal) 18%,transparent);color:#0b6f79}
+.pillr.bad{background:color-mix(in srgb,var(--or) 18%,transparent);color:#b4441c}
+.pillr.mid{background:color-mix(in srgb,var(--grey) 30%,transparent);color:var(--ink)}
+.cbtn{font:600 13px Poppins,sans-serif;border:0;border-radius:10px;background:var(--ink);color:#fff;padding:9px 14px;cursor:pointer;margin-top:10px;min-height:38px}
+.ctext{font-size:14px;line-height:1.5;margin:10px 0 0}
+#tip{z-index:20}
+.below{padding-top:6px}
+@media(max-width:860px){
+  .stagewrap,.stagewrap.wide{grid-template-columns:minmax(0,1fr);height:auto}
+  .stagebox{height:64vh;min-height:380px;order:-1}
+  .side3d{border-right:0;border-top:1px solid var(--rule);max-height:none}
+  .side3d .plist{max-height:320px}
+  #card3d{position:fixed;top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:58vh;transform:translateY(calc(100% + 20px))}
+  .hint3d{display:none}
+  .legend3d{font-size:11.5px;padding:8px 10px}
+}
+body:not(.ready) .stagebox::after{content:"Building the 3D view…";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font:500 14px Inter,sans-serif}
+
+.stack tr.sel td{background:color-mix(in srgb,var(--or) 12%,transparent)}
+.why{margin:0 0 6px}
+.side3d .big{font-size:40px}
+.side3d table{font-size:12.5px}
+.side3d th,.side3d td{padding:6px 3px}
+.side3d .pill{font-size:11.5px;padding:2px 6px}
 </style>
 </head>
 <body>
-<div id="kpis"></div>
-<div id="tip" class="glass"></div>
-<aside id="panel" class="glass" aria-live="polite"><button id="close" aria-label="Close card">×</button>
-  <div id="pTag"></div><h2 id="pName"></h2><div id="pSub"></div><div id="pPill"></div><div class="grid" id="pGrid"></div><p id="pIns"></p></aside>
-<div id="top"><div id="title"><h1 id="hTitle"></h1><p id="hSub"></p></div>
-<nav id="nav" class="glass" aria-label="Pages"><a href="index.html">Orders</a><a href="risk.html">Order risk</a><a href="economics.html" aria-current="page">Operator economics</a><a href="routes.html">Routes</a></nav>
-<button id="reset" class="glass">Reset view</button></div>
-<section id="legend" class="glass"></section>
-<div id="hint">Click anything in the world to open its card. Drag to orbit, scroll to zoom</div>
-<div id="load">Building the world...</div>
-
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-receipt_long" viewBox="0 -960 960 960"><path d="M222-80q-43.75 0-74.37-30.63Q117-141.25 117-185v-95q0-12.75 8.63-21.38Q134.25-310 147-310h97v-552q0-5.25 4.5-7.13Q253-871 257-867l36 36q4.64 5 10.82 5 6.18 0 11.18-5l38-38q4.64-5 10.82-5 6.18 0 11.18 5l37 38q4.64 5 10.82 5 6.18 0 11.18-5l38-38q4.64-5 10.82-5 6.18 0 11.18 5l38 38q4.64 5 10.82 5 6.18 0 11.18-5l38-38q4.64-5 10.82-5 6.18 0 11.18 5l38 38q4.64 5 10.82 5 6.18 0 11.18-5l38-38q4.64-5 10.82-5 6.18 0 11.18 5l38 38q4.64 5 10.82 5 6.18 0 11.18-5l36-36q4-4 8.5-2.13 4.5 1.88 4.5 7.13v677q0 43.75-30.62 74.37Q781.75-80 738-80H222Zm516-60q20 0 32.5-12.5T783-185v-595H304v470h359q12.75 0 21.38 8.62Q693-292.75 693-280v94.85q0 20.15 12.5 32.65T738-140ZM387-682h180q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H387q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5Zm0 134h180q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H387q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5Zm303-74q-12 0-21-9t-9-21q0-12 9-21t21-9q12 0 21 9t9 21q0 12-9 21t-21 9Zm0 129q-12 0-21-9t-9-21q0-12 9-21t21-9q12 0 21 9t9 21q0 12-9 21t-21 9ZM221-140h412v-110H177v65q0 20 12.65 32.5T221-140Zm-44 0v-110 110Z"/></symbol><symbol id="i-groups" viewBox="0 -960 960 960"><path d="M30-240q-12.75 0-21.37-8.63Q0-257.25 0-270v-23q0-38.57 41.5-62.78Q83-380 150.38-380q12.16 0 23.39.5t22.23 2.15q-8 17.35-12 35.17-4 17.81-4 37.18v65H30Zm240 0q-12.75 0-21.37-8.63Q240-257.25 240-270v-35q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q32 20 49 46.5t17 58.5v35q0 12.75-8.62 21.37Q702.75-240 690-240H270Zm510 0v-65q0-19.86-3.5-37.43T765-377.27q11-1.73 22.17-2.23 11.17-.5 22.83-.5 67.5 0 108.75 23.77T960-293v23q0 12.75-8.62 21.37Q942.75-240 930-240H780Zm-480-60h360v-6q0-37-50.5-60.5T480-390q-79 0-129.5 23.5T300-305v5ZM149.57-410q-28.57 0-49.07-20.56Q80-451.13 80-480q0-29 20.56-49.5Q121.13-550 150-550q29 0 49.5 20.5t20.5 49.93q0 28.57-20.5 49.07T149.57-410Zm660 0q-28.57 0-49.07-20.56Q740-451.13 740-480q0-29 20.56-49.5Q781.13-550 810-550q29 0 49.5 20.5t20.5 49.93q0 28.57-20.5 49.07T809.57-410ZM480-480q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Zm.35-60Q506-540 523-557.35t17-43Q540-626 522.85-643t-42.5-17q-25.35 0-42.85 17.15t-17.5 42.5q0 25.35 17.35 42.85t43 17.5ZM480-300Zm0-300Z"/></symbol><symbol id="i-payments" viewBox="0 -960 960 960"><path d="M540-420q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM220-280q-24.75 0-42.37-17.63Q160-315.25 160-340v-400q0-24.75 17.63-42.38Q195.25-800 220-800h640q24.75 0 42.38 17.62Q920-764.75 920-740v400q0 24.75-17.62 42.37Q884.75-280 860-280H220Zm100-60h440q0-42 29-71t71-29v-200q-42 0-71-29t-29-71H320q0 42-29 71t-71 29v200q42 0 71 29t29 71Zm450 180H100q-24.75 0-42.37-17.63Q40-195.25 40-220v-430q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v430h670q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5ZM220-340v-400 400Z"/></symbol><symbol id="i-fact_check" viewBox="0 -960 960 960"><path d="M132-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h696q24 0 42 18t18 42v600q0 24-18 42t-42 18H132Zm0-60h696v-600H132v600Zm228-100q17 0 28.5-11.5T400-320q0-17-11.5-28.5T360-360H240q-17 0-28.5 11.5T200-320q0 17 11.5 28.5T240-280h120Zm222-193-29-29q-12-12-28-11.5T497-501q-11 12-11.5 28t11.5 28l64 64q9 9 21 9t21-9l149-149q12-12 12-28t-12-28q-12-12-28.5-12T695-586L582-473Zm-222 33q17 0 28.5-11.5T400-480q0-17-11.5-28.5T360-520H240q-17 0-28.5 11.5T200-480q0 17 11.5 28.5T240-440h120Zm0-160q17 0 28.5-11.5T400-640q0-17-11.5-28.5T360-680H240q-17 0-28.5 11.5T200-640q0 17 11.5 28.5T240-600h120ZM132-180v-600 600Z"/></symbol><symbol id="i-verified" viewBox="0 -960 960 960"><path d="m437-433-73-76q-9-10-22-10t-23 9q-10 10-10 23t10 23l97 96q9 9 21 9t21-9l183-182q9-9 9-22t-10-22q-9-8-21.5-7.5T598-593L437-433ZM332-84l-62-106-124-25q-11-2-18.5-12t-5.5-21l14-120-79-92q-8-8-8-20t8-20l79-91-14-120q-2-11 5.5-21t18.5-12l124-25 62-107q6-10 17-14t22 1l109 51 109-51q11-5 22-1.5t17 13.5l63 108 123 25q11 2 18.5 12t5.5 21l-14 120 79 91q8 8 8 20t-8 20l-79 92 14 120q2 11-5.5 21T814-215l-123 25-63 107q-6 10-17 13.5T589-71l-109-51-109 51q-11 5-22 1t-17-14Zm41-55 107-45 110 45 67-100 117-30-12-119 81-92-81-94 12-119-117-28-69-100-108 45-110-45-67 100-117 28 12 119-81 94 81 92-12 121 117 28 70 100Zm107-341Z"/></symbol><symbol id="i-warning" viewBox="0 -960 960 960"><path d="M92-120q-9 0-15.5-4T66-135q-4-7-4.5-14.5T66-165l388-670q5-8 11.5-11.5T480-850q8 0 14.5 3.5T506-835l388 670q5 8 4.5 15.5T894-135q-4 7-10.5 11t-15.5 4H92Zm52-60h672L480-760 144-180Zm361.5-65.5Q514-254 514-267t-8.5-21.5Q497-297 484-297t-21.5 8.5Q454-280 454-267t8.5 21.5Q471-237 484-237t21.5-8.5Zm0-111Q514-365 514-378v-164q0-13-8.5-21.5T484-572q-13 0-21.5 8.5T454-542v164q0 13 8.5 21.5T484-348q13 0 21.5-8.5ZM480-470Z"/></symbol><symbol id="i-report" viewBox="0 -960 960 960"><path d="M480-281q14 0 24.5-10.5T515-316q0-14-10.5-24.5T480-351q-14 0-24.5 10.5T445-316q0 14 10.5 24.5T480-281Zm21.5-152.5Q510-442 510-455v-203q0-13-8.5-21.5T480-688q-13 0-21.5 8.5T450-658v203q0 13 8.5 21.5T480-425q13 0 21.5-8.5ZM355-120q-12 0-23.5-5T312-138L138-312q-8-8-13-19.5t-5-23.5v-250q0-12 5-23.5t13-19.5l174-174q8-8 19.5-13t23.5-5h250q12 0 23.5 5t19.5 13l174 174q8 8 13 19.5t5 23.5v250q0 12-5 23.5T822-312L648-138q-8 8-19.5 13t-23.5 5H355Zm0-60h250l175-175v-250L605-780H355L180-605v250l175 175Zm125-300Z"/></symbol><symbol id="i-pie_chart" viewBox="0 -960 960 960"><path d="M510-510h309q-11-122-98.5-211.5T510-819v309Zm-60 369v-678q-131 11-220.5 109T140-480q0 132 89.5 230T450-141Zm60 0q123-8 210.5-97.5T819-450H510v309Zm-30-339Zm0 400q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></symbol><symbol id="i-speed" viewBox="0 -960 960 960"><path d="M473.5-303.5Q517-305 537-336l179-280q7-11-1.5-19.5T695-637L418-456q-30 20-32 64t21 67q23 23 66.5 21.5ZM478-799q45 0 94.5 12t97.5 39q11 7 15 19.31 4 12.31-4 23.5t-20.5 12.69Q648-691 636-697q-41-22-83.5-32T478-739q-140.48 0-239.24 100.22Q140-538.57 140-396.02 140-351 152.5-305q12.5 46 35.5 85h579q22-36 35-84t13-94q0-35-9-75.5T776-551q-7-11-5.5-24t12.5-20q10.64-8 23.32-4T825-583q23 45 35.5 89.5T875-404q2 60-12 113t-41 98q-12 23-25.5 28t-33.5 5H192q-17 0-33.5-8.5T134-193q-26-48-40-97.5T80-396q0-83 31.5-156.5t85.5-128Q251-735 323.68-767T478-799Zm-9 331Z"/></symbol><symbol id="i-route" viewBox="0 -960 960 960"><path d="M245-165.53Q200-211.06 200-275v-349q-35-13-57.5-41.26-22.5-28.27-22.5-64.41Q120-776 152.5-808t78-32q45.5 0 77.5 32.14t32 78.05q0 35.81-22.5 64.31T260-624v349q0 39.19 27.5 67.09Q315-180 355.5-180t67.5-27.91q27-27.9 27-67.09v-410q0-65 45-110t110-45q65 0 110 45t45 110v349q35 13 57.5 41.36Q840-266.27 840-230q0 45-32.08 77.5Q775.83-120 730-120q-45 0-77.5-32.5T620-230q0-36.3 22.5-65.15Q665-324 700-336v-349q0-40-27.5-67.5T605-780q-40 0-67.5 27.5T510-685v410q0 63.94-45 109.47T355-120q-65 0-110-45.53ZM230.5-680q20.5 0 35-15t14.5-35.5q0-20.5-14.37-35Q251.25-780 230-780q-20 0-35 14.37-15 14.38-15 35.63 0 20 15 35t35.5 15Zm500 500q20.5 0 35-15t14.5-35.5q0-20.5-14.37-35Q751.25-280 730-280q-20 0-35 14.37-15 14.38-15 35.63 0 20 15 35t35.5 15ZM230-730Zm500 500Z"/></symbol><symbol id="i-airline_seat_recline_normal" viewBox="0 -960 960 960"><path d="M590-171H300q-24.75 0-42.37-17.63Q240-206.25 240-231v-431q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v431h290q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5ZM438-718q-34 0-57.5-23.5T357-799q0-34 23.5-57.5T438-880q34 0 57.5 23.5T519-799q0 34-23.5 57.5T438-718Zm222 608v-161H415q-30.94 0-52.97-21.74Q340-314.48 340-345v-228q0-40.74 28.39-68.87Q396.77-670 437.89-670q41.11 0 69.61 28.13T536-573v202h109q30.94 0 52.97 21.74Q720-327.52 720-297v187q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q660-97.25 660-110Z"/></symbol><symbol id="sg" viewBox="0 0 44 22"><path d="M6 9.5h32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M14 11c0-2 3.5-3 8-3s8 1 8 3l-1 4.5c-.8 1.4-3.5 2-7 2s-6.2-.6-7-2z" fill="currentColor"/><path d="M8 9.5v5M36 9.5v5" stroke="currentColor" stroke-width="2" fill="none"/><rect x="5" y="14" width="6" height="3" rx="1.5" fill="#e8582a"/><rect x="33" y="14" width="6" height="3" rx="1.5" fill="#e8582a"/><path d="M18.5 17.5v3.5M25.5 17.5v3.5M16 21h5M23 21h5" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol></svg>
+<div class="wrap">
+<header class="hero3">
+  <div class="brand"><svg aria-hidden="true"><use href="#sg"/></svg>Aviation analytics by Manvi Sharma</div>
+  <h1 class="ttl">Explore REGENT <em>Seagliders</em> in 3D</h1>
+  <h2 class="lede">Can an operator make money flying a Viceroy?</h2>
+  <p class="dek">The water surface is break-even. Each of the 180 routes in range is a seaglider: above the surface it makes money, below it loses money, and the further from the surface the bigger the amount. Move the sliders and watch them rise or sink.</p>
+</header>
+<nav class="views" aria-label="Pages"><a href="index.html">Orders</a><a href="risk.html">Order risk</a><a href="economics.html" aria-current="page">Operator economics</a><a href="routes.html">Routes</a><a class="ext" href="https://maanvisharmaa99-debug.github.io/regent-seaglider-dashboard/">2D dashboard ↗</a></nav>
+<div class="filters"></div>
+<div class="kpis"><div class="kpi" id="e1"><span class="kic"><svg aria-hidden="true"><use href="#i-verified"/></svg></span><div class="kl">Routes that make money</div><div class="kv"><span class="flip"></span><span class="ku" id="e1u"></span></div><div class="kc"></div></div><div class="kpi" id="e2"><span class="kic"><svg aria-hidden="true"><use href="#i-pie_chart"/></svg></span><div class="kl">Share of routes in profit</div><div class="kv"><span class="flip"></span></div><div class="kc"></div></div><div class="kpi" id="e3"><span class="kic"><svg aria-hidden="true"><use href="#i-route"/></svg></span><div class="kl">Break-even distance</div><div class="kv"><span class="flip"></span></div><div class="kc"></div></div><div class="kpi" id="e4"><span class="kic"><svg aria-hidden="true"><use href="#i-payments"/></svg></span><div class="kl">Best route, profit per craft a year</div><div class="kv"><span class="flip"></span></div><div class="kc"></div></div></div>
+<section class="stagewrap wide"><aside class="side3d" id="side" aria-label="Panel"><div class="ctl" id="ectl" style="box-shadow:none;padding:4px 2px"><div><label for="emkt">Market</label><select id="emkt"></select></div><div><label for="eroute">Route (within range)</label><select id="eroute"></select></div><div id="sliders" style="display:grid;gap:12px"></div><button class="chip" id="ereset" type="button">Reset assumptions</button></div></aside><div class="stagebox"><div class="stage" id="stage" role="img" aria-label="Interactive 3D view"></div><button class="ov" id="reset3d" type="button">Reset view</button><div class="ov legend3d" id="legend3d"><b>How to read the tank</b><div class="row"><span><i style="background:#13A7B5"></i>Makes money</span><span><i style="background:#F26B3A"></i>Loses money</span><span><i style="background:#9aa8b4"></i>More trips than fit in a day (shown at the most that fit)</span></div><div class="note">Left to right: route length. Front to back: market. The navy line on the back wall is profit by distance. <span id="legendNote"></span></div></div><div class="ov hint3d">Drag to orbit · look under the surface · click a seaglider</div><aside class="ov" id="card3d" aria-live="polite"></aside></div></section>
+</div>
+<div class="wrap below">
+<section class="band"><h2 id="econH" style="font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 4px;text-wrap:balance"></h2><p class="sub" id="econSub"></p><div class="res" id="eres"></div>
+  <div class="two"><div class="card"><h2 style="font-size:20px">One trip: what it costs and what it earns</h2><div class="rows" id="estack"></div></div>
+  <div class="card"><h2 style="font-size:20px" id="sensH">Profit per craft per year, by trips a day</h2><p class="sub">Grey area: more trips than fit in a 16-hour operating day.</p><div class="fig" id="sens"><svg></svg></div></div></div></section>
+  <p class="note">Sources for the inputs: craft price from a U.S. Marine Corps official's $5-7 million estimate (<a href="https://www.twz.com/sea/seaglider-aims-to-deliver-small-groups-of-marines-low-over-the-waves">The War Zone, 2025</a>); fares of 50 cents to $1 per seat-mile as quoted in the <a href="https://www.bostonglobe.com/2026/01/05/metro/ri-innovator-regent-seaglider/">Boston Globe, Jan 2026</a>; energy of about 6 kWh per nm worked out from REGENT's charging spec (60 kW for 17 hours, about 1 MWh per full charge, <a href="https://defense.regentcraft.com/products/viceroy-crewed-electric">REGENT Defense</a>) over its 160 nm range; 12 seats and 160-knot cruise from REGENT. Crew, maintenance and insurance, dock fees, 330 operating days, 15 minutes of taxi and foiling per trip, and financing at 8% over 15 years are my assumptions. These are model estimates, not REGENT figures.</p>
+<footer>
+  <p>Built by Manvi Sharma as a portfolio project. An independent project, not affiliated with REGENT Craft. <a href="https://www.linkedin.com/in/manvi-sharma01">LinkedIn</a></p>
+  <p>Craft counts include only deals where REGENT or the customer named a number; REGENT has reported more than 600 craft in total. Announced orders are not deliveries. Needs an internet connection to load the 3D library and fonts.</p>
+</footer>
+</div>
+<div id="tip" hidden></div>
+<script type="application/json" id="d-routes">[{"id":"us-northeast","name":"US Northeast","why":"The Twenty Five's launch market; REGENT's own example is Boston to Nantucket","start":"Boston","ports":[{"name":"Boston"},{"name":"Nantucket"},{"name":"Martha's Vineyard"},{"name":"Hyannis"},{"name":"Provincetown"},{"name":"Newport"},{"name":"Block Island"},{"name":"New York"},{"name":"Sag Harbor"},{"name":"Montauk"}],"pairs":[{"a":0,"b":1,"nm":77.3,"waterNm":99.4},{"a":0,"b":2,"nm":57.8,"waterNm":109.0},{"a":0,"b":3,"nm":54.8,"waterNm":93.8},{"a":0,"b":4,"nm":42.6,"waterNm":49.3},{"a":0,"b":5,"nm":53.6,"waterNm":147.5},{"a":0,"b":6,"nm":74.7,"waterNm":156.7},{"a":0,"b":7,"nm":165.9,"waterNm":289.7},{"a":0,"b":8,"nm":98.8,"waterNm":194.0},{"a":0,"b":9,"nm":86.7,"waterNm":176.1},{"a":1,"b":2,"nm":24.9,"waterNm":27.5},{"a":1,"b":3,"nm":23.2,"waterNm":23.5},{"a":1,"b":4,"nm":46.1,"waterNm":68.2},{"a":1,"b":5,"nm":56.2,"waterNm":65.7},{"a":1,"b":6,"nm":66.3,"waterNm":69.4},{"a":1,"b":7,"nm":180.6,"waterNm":202.4},{"a":1,"b":8,"nm":100.8,"waterNm":106.7},{"a":1,"b":9,"nm":84.1,"waterNm":88.8},{"a":2,"b":3,"nm":18.3,"waterNm":18.8},{"a":2,"b":4,"nm":40.3,"waterNm":77.9},{"a":2,"b":5,"nm":32.2,"waterNm":41.9},{"a":2,"b":6,"nm":46.3,"waterNm":50.8},{"a":2,"b":7,"nm":160.6,"waterNm":183.8},{"a":2,"b":8,"nm":81.2,"waterNm":88.0},{"a":2,"b":9,"nm":64.5,"waterNm":70.1},{"a":3,"b":4,"nm":24.6,"waterNm":62.5},{"a":3,"b":5,"nm":47.3,"waterNm":57.1},{"a":3,"b":6,"nm":64.0,"waterNm":66.3},{"a":3,"b":7,"nm":177.5,"waterNm":199.3},{"a":3,"b":8,"nm":98.6,"waterNm":103.5},{"a":3,"b":9,"nm":82.1,"waterNm":85.6},{"a":4,"b":5,"nm":60.8,"waterNm":116.3},{"a":4,"b":6,"nm":81.0,"waterNm":125.5},{"a":4,"b":7,"nm":190.2,"waterNm":258.5},{"a":4,"b":8,"nm":113.8,"waterNm":162.8},{"a":4,"b":9,"nm":98.1,"waterNm":144.9},{"a":5,"b":6,"nm":21.9,"waterNm":23.6},{"a":5,"b":7,"nm":130.6,"waterNm":154.5},{"a":5,"b":8,"nm":53.0,"waterNm":55.8},{"a":5,"b":9,"nm":37.5,"waterNm":39.0},{"a":6,"b":7,"nm":114.6,"waterNm":135.4},{"a":6,"b":8,"nm":34.9,"waterNm":39.7},{"a":6,"b":9,"nm":18.2,"waterNm":21.8},{"a":7,"b":8,"nm":79.8,"waterNm":141.2},{"a":7,"b":9,"nm":96.6,"waterNm":123.3},{"a":8,"b":9,"nm":16.8,"waterNm":18.4}]},{"id":"florida-bahamas","name":"Florida & Bahamas","why":"UrbanLink and Surf Air plan South Florida service; REGENT's own example is Miami to the Bahamas","start":"Miami","ports":[{"name":"Miami"},{"name":"Fort Lauderdale"},{"name":"West Palm Beach"},{"name":"Key Largo"},{"name":"Key West"},{"name":"Tampa"},{"name":"Bimini"},{"name":"Freeport"},{"name":"Nassau"},{"name":"Marsh Harbour"}],"pairs":[{"a":0,"b":1,"nm":19.1,"waterNm":21.9},{"a":0,"b":2,"nm":56.7,"waterNm":61.8},{"a":0,"b":3,"nm":44.0,"waterNm":46.7},{"a":0,"b":4,"nm":115.2,"waterNm":131.8},{"a":0,"b":5,"nm":178.6,"waterNm":290.5},{"a":0,"b":6,"nm":47.2,"waterNm":48.5},{"a":0,"b":7,"nm":88.1,"waterNm":89.4},{"a":0,"b":8,"nm":158.9,"waterNm":164.5},{"a":0,"b":9,"nm":173.6,"waterNm":202.0},{"a":1,"b":2,"nm":37.6,"waterNm":40.6},{"a":1,"b":3,"nm":62.9,"waterNm":66.8},{"a":1,"b":4,"nm":130.0,"waterNm":151.9},{"a":1,"b":5,"nm":167.3,"waterNm":310.6},{"a":1,"b":6,"nm":49.3,"waterNm":50.1},{"a":1,"b":7,"nm":77.4,"waterNm":80.0},{"a":1,"b":8,"nm":162.0,"waterNm":166.0},{"a":1,"b":9,"nm":166.5,"waterNm":186.7},{"a":2,"b":3,"nm":100.1,"waterNm":106.7},{"a":2,"b":4,"nm":160.8,"waterNm":191.8},{"a":2,"b":5,"nm":147.9,"waterNm":350.5},{"a":2,"b":6,"nm":71.8,"waterNm":74.2},{"a":2,"b":7,"nm":70.3,"waterNm":73.3},{"a":2,"b":8,"nm":176.1,"waterNm":178.6},{"a":2,"b":9,"nm":160.6,"waterNm":172.1},{"a":3,"b":4,"nm":80.7,"waterNm":86.7},{"a":3,"b":5,"nm":202.5,"waterNm":245.4},{"a":3,"b":6,"nm":73.2,"waterNm":74.0},{"a":3,"b":7,"nm":125.2,"waterNm":126.8},{"a":3,"b":8,"nm":168.8,"waterNm":172.8},{"a":3,"b":9,"nm":202.7,"waterNm":230.6},{"a":4,"b":5,"nm":206.3,"waterNm":219.4},{"a":4,"b":6,"nm":153.4,"waterNm":159.1},{"a":4,"b":7,"nm":202.7,"waterNm":211.9},{"a":4,"b":8,"nm":245.3,"waterNm":256.4},{"a":4,"b":9,"nm":283.3,"waterNm":314.2},{"a":5,"b":6,"nm":215.1,"waterNm":317.8},{"a":5,"b":7,"nm":215.0,"waterNm":370.6},{"a":5,"b":8,"nm":323.9,"waterNm":415.1},{"a":5,"b":9,"nm":299.7,"waterNm":472.9},{"a":6,"b":7,"nm":55.6,"waterNm":57.0},{"a":6,"b":8,"nm":112.9,"waterNm":117.6},{"a":6,"b":9,"nm":130.0,"waterNm":159.9},{"a":7,"b":8,"nm":115.4,"waterNm":116.0},{"a":7,"b":9,"nm":91.1,"waterNm":124.7},{"a":8,"b":9,"nm":89.3,"waterNm":92.8}]},{"id":"puerto-rico","name":"Puerto Rico & Virgin Islands","why":"UrbanLink's order covers Puerto Rico","start":"San Juan","ports":[{"name":"San Juan"},{"name":"Fajardo"},{"name":"Vieques"},{"name":"Culebra"},{"name":"Ponce"},{"name":"St. Thomas"},{"name":"St. Croix"},{"name":"Tortola"}],"pairs":[{"a":0,"b":1,"nm":28.4,"waterNm":34.6},{"a":0,"b":2,"nm":42.4,"waterNm":48.4},{"a":0,"b":3,"nm":47.1,"waterNm":49.7},{"a":0,"b":4,"nm":41.5,"waterNm":106.8},{"a":0,"b":5,"nm":67.5,"waterNm":71.1},{"a":0,"b":6,"nm":91.2,"waterNm":97.2},{"a":0,"b":7,"nm":85.0,"waterNm":89.6},{"a":1,"b":2,"nm":15.4,"waterNm":15.6},{"a":1,"b":3,"nm":18.8,"waterNm":19.2},{"a":1,"b":4,"nm":60.3,"waterNm":73.1},{"a":1,"b":5,"nm":39.8,"waterNm":40.8},{"a":1,"b":6,"nm":63.6,"waterNm":65.2},{"a":1,"b":7,"nm":57.9,"waterNm":60.5},{"a":2,"b":3,"nm":12.1,"waterNm":12.6},{"a":2,"b":4,"nm":67.8,"waterNm":71.9},{"a":2,"b":5,"nm":31.2,"waterNm":33.0},{"a":2,"b":6,"nm":48.8,"waterNm":53.1},{"a":2,"b":7,"nm":49.8,"waterNm":53.3},{"a":3,"b":4,"nm":77.5,"waterNm":82.1},{"a":3,"b":5,"nm":21.2,"waterNm":23.4},{"a":3,"b":6,"nm":47.8,"waterNm":49.5},{"a":3,"b":7,"nm":39.7,"waterNm":43.7},{"a":4,"b":5,"nm":98.5,"waterNm":103.3},{"a":4,"b":6,"nm":110.0,"waterNm":114.0},{"a":4,"b":7,"nm":117.1,"waterNm":123.6},{"a":5,"b":6,"nm":37.9,"waterNm":39.5},{"a":5,"b":7,"nm":18.6,"waterNm":23.8},{"a":6,"b":7,"nm":41.1,"waterNm":42.0}]},{"id":"hawaii","name":"Hawaii","why":"Mokulele Airlines is REGENT's Hawaii launch partner","start":"Honolulu","ports":[{"name":"Honolulu"},{"name":"Kaunakakai"},{"name":"Manele Bay"},{"name":"Lahaina"},{"name":"Kahului"},{"name":"Kailua-Kona"},{"name":"Hilo"},{"name":"Lihue"}],"pairs":[{"a":0,"b":1,"nm":49.1,"waterNm":52.8},{"a":0,"b":2,"nm":64.5,"waterNm":68.2},{"a":0,"b":3,"nm":71.5,"waterNm":75.5},{"a":0,"b":4,"nm":82.0,"waterNm":88.8},{"a":0,"b":5,"nm":145.1,"waterNm":147.7},{"a":0,"b":6,"nm":183.5,"waterNm":192.0},{"a":0,"b":7,"nm":91.8,"waterNm":94.8},{"a":1,"b":2,"nm":21.8,"waterNm":28.7},{"a":1,"b":3,"nm":23.1,"waterNm":24.4},{"a":1,"b":4,"nm":32.9,"waterNm":37.0},{"a":1,"b":5,"nm":104.1,"waterNm":106.4},{"a":1,"b":6,"nm":136.6,"waterNm":142.1},{"a":1,"b":7,"nm":140.4,"waterNm":145.0},{"a":2,"b":3,"nm":14.1,"waterNm":15.4},{"a":2,"b":4,"nm":25.1,"waterNm":38.4},{"a":2,"b":5,"nm":83.1,"waterNm":84.8},{"a":2,"b":6,"nm":119.1,"waterNm":125.0},{"a":2,"b":7,"nm":156.0,"waterNm":158.3},{"a":3,"b":4,"nm":11.7,"waterNm":27.0},{"a":3,"b":5,"nm":83.3,"waterNm":84.7},{"a":3,"b":6,"nm":113.5,"waterNm":118.9},{"a":3,"b":7,"nm":163.2,"waterNm":167.7},{"a":4,"b":5,"nm":79.9,"waterNm":105.3},{"a":4,"b":6,"nm":105.4,"waterNm":116.4},{"a":4,"b":7,"nm":173.3,"waterNm":180.9},{"a":5,"b":6,"nm":52.7,"waterNm":103.5},{"a":5,"b":7,"nm":234.2,"waterNm":237.6},{"a":6,"b":7,"nm":275.0,"waterNm":282.1}]},{"id":"adriatic","name":"Adriatic","why":"Split Express (Croatia) has ordered Viceroys and Monarchs","start":"Split","ports":[{"name":"Split"},{"name":"Hvar"},{"name":"Vis"},{"name":"Korcula"},{"name":"Dubrovnik"},{"name":"Sibenik"},{"name":"Zadar"},{"name":"Rijeka"},{"name":"Ancona"}],"pairs":[{"a":0,"b":1,"nm":19.9,"waterNm":23.6},{"a":0,"b":2,"nm":28.8,"waterNm":29.9},{"a":0,"b":3,"nm":44.5,"waterNm":59.1},{"a":0,"b":4,"nm":88.2,"waterNm":106.5},{"a":0,"b":5,"nm":27.7,"waterNm":38.2},{"a":0,"b":6,"nm":64.2,"waterNm":71.8},{"a":0,"b":7,"nm":139.1,"waterNm":154.6},{"a":0,"b":8,"nm":127.8,"waterNm":131.3},{"a":1,"b":2,"nm":13.1,"waterNm":14.3},{"a":1,"b":3,"nm":33.0,"waterNm":36.6},{"a":1,"b":4,"nm":78.6,"waterNm":83.9},{"a":1,"b":5,"nm":41.5,"waterNm":45.5},{"a":1,"b":6,"nm":77.5,"waterNm":79.1},{"a":1,"b":7,"nm":155.4,"waterNm":162.0},{"a":1,"b":8,"nm":130.7,"waterNm":136.1},{"a":2,"b":3,"nm":42.3,"waterNm":46.5},{"a":2,"b":4,"nm":87.1,"waterNm":93.8},{"a":2,"b":5,"nm":42.4,"waterNm":44.0},{"a":2,"b":6,"nm":75.7,"waterNm":76.7},{"a":2,"b":7,"nm":155.3,"waterNm":159.5},{"a":2,"b":8,"nm":121.5,"waterNm":128.4},{"a":3,"b":4,"nm":45.5,"waterNm":48.5},{"a":3,"b":5,"nm":71.5,"waterNm":81.0},{"a":3,"b":6,"nm":108.2,"waterNm":114.6},{"a":3,"b":7,"nm":183.5,"waterNm":197.5},{"a":3,"b":8,"nm":163.4,"waterNm":171.6},{"a":4,"b":5,"nm":115.8,"waterNm":128.3},{"a":4,"b":6,"nm":152.3,"waterNm":161.9},{"a":4,"b":7,"nm":224.6,"waterNm":244.8},{"a":4,"b":8,"nm":208.6,"waterNm":218.9},{"a":5,"b":6,"nm":36.7,"waterNm":39.7},{"a":5,"b":7,"nm":114.0,"waterNm":122.6},{"a":5,"b":8,"nm":103.7,"waterNm":105.5},{"a":6,"b":7,"nm":80.1,"waterNm":83.0},{"a":6,"b":8,"nm":80.1,"waterNm":86.1},{"a":7,"b":8,"nm":109.9,"waterNm":110.4}]},{"id":"hauraki","name":"Auckland & Hauraki Gulf","why":"Ocean Flyer (New Zealand) has ordered 25 seagliders","start":"Auckland","ports":[{"name":"Auckland"},{"name":"Waiheke Island"},{"name":"Great Barrier Island"},{"name":"Coromandel"},{"name":"Whitianga"},{"name":"Tauranga"},{"name":"Whangarei"}],"pairs":[{"a":0,"b":1,"nm":11.4,"waterNm":12.7},{"a":0,"b":2,"nm":47.0,"waterNm":49.3},{"a":0,"b":3,"nm":35.5,"waterNm":37.2},{"a":0,"b":4,"nm":45.1,"waterNm":77.5},{"a":0,"b":5,"nm":82.9,"waterNm":125.1},{"a":0,"b":6,"nm":70.1,"waterNm":82.3},{"a":1,"b":2,"nm":36.9,"waterNm":38.5},{"a":1,"b":3,"nm":24.4,"waterNm":26.7},{"a":1,"b":4,"nm":34.5,"waterNm":66.7},{"a":1,"b":5,"nm":76.9,"waterNm":114.3},{"a":1,"b":6,"nm":70.8,"waterNm":77.5},{"a":2,"b":3,"nm":27.0,"waterNm":31.5},{"a":2,"b":4,"nm":33.1,"waterNm":41.7},{"a":2,"b":5,"nm":86.8,"waterNm":89.4},{"a":2,"b":6,"nm":66.2,"waterNm":71.4},{"a":3,"b":4,"nm":10.9,"waterNm":59.6},{"a":3,"b":5,"nm":62.3,"waterNm":107.2},{"a":3,"b":6,"nm":83.9,"waterNm":87.3},{"a":4,"b":5,"nm":53.8,"waterNm":59.2},{"a":4,"b":6,"nm":94.1,"waterNm":109.8},{"a":5,"b":6,"nm":145.5,"waterNm":157.4}]},{"id":"red-sea","name":"Red Sea","why":"UME Shipping (Egypt) is Monarch's first delivery customer","start":"Hurghada","ports":[{"name":"Hurghada"},{"name":"El Gouna"},{"name":"Safaga"},{"name":"Marsa Alam"},{"name":"Sharm el-Sheikh"},{"name":"Dahab"},{"name":"Aqaba"}],"pairs":[{"a":0,"b":1,"nm":13.3,"waterNm":14.5},{"a":0,"b":2,"nm":29.6,"waterNm":32.9},{"a":0,"b":3,"nm":141.5,"waterNm":141.9},{"a":0,"b":4,"nm":44.7,"waterNm":46.2},{"a":0,"b":5,"nm":83.9,"waterNm":87.8},{"a":0,"b":6,"nm":151.1,"waterNm":155.6},{"a":1,"b":2,"nm":41.5,"waterNm":46.8},{"a":1,"b":3,"nm":154.3,"waterNm":155.8},{"a":1,"b":4,"nm":43.0,"waterNm":45.5},{"a":1,"b":5,"nm":79.5,"waterNm":87.1},{"a":1,"b":6,"nm":146.0,"waterNm":154.9},{"a":2,"b":3,"nm":113.1,"waterNm":114.5},{"a":2,"b":4,"nm":69.5,"waterNm":72.0},{"a":2,"b":5,"nm":109.5,"waterNm":112.8},{"a":2,"b":6,"nm":176.4,"waterNm":180.6},{"a":3,"b":4,"nm":170.5,"waterNm":174.3},{"a":3,"b":5,"nm":206.8,"waterNm":210.0},{"a":3,"b":6,"nm":267.9,"waterNm":276.7},{"a":4,"b":5,"nm":40.0,"waterNm":44.0},{"a":4,"b":6,"nm":107.0,"waterNm":111.8},{"a":5,"b":6,"nm":67.2,"waterNm":69.4}]}]</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
+// ===== Shared 3D core for the REGENT seaglider site =====
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const D = {"title":"Can a Seaglider Route Make Money","subtitle":"Model estimate: $6M craft, $0.75 per seat-mile, 75% full, 8 trips a day. Portfolio project by Manvi Sharma, not affiliated with REGENT Craft.","domain":"regent","currency":"$","kpis":[{"label":"Routes in range","value":180,"fmt":"int"},{"label":"Profitable routes","value":60.0,"fmt":"int"},{"label":"Share profitable","value":33.33,"fmt":"pct"},{"label":"Best route, per craft a year","value":697229,"fmt":"money"}],"metricDefs":{"routes":{"label":"Routes in range","fmt":"int"},"prof":{"label":"Profitable routes","fmt":"int"},"share":{"label":"Share profitable","fmt":"pct"},"pcy":{"label":"Avg profit per craft a year","fmt":"money"},"best":{"label":"Best route, per craft a year","fmt":"money"},"nm":{"label":"Avg water distance (nm)","fmt":"num"}},"overall":{"routes":180,"prof":60.0,"share":33.33,"pcy":-195315.95,"best":697229,"nm":79.17},"health":{"key":"share","label":"Share profitable","fmt":"pct","good":"high","mode":"diverging","range":[0.0,33.3,66.7],"goodText":"Most routes pay","badText":"Most routes lose money"},"watch":{"key":"pcy","label":"Avg profit per craft a year"},"card":["routes","share","pcy","nm"],"story":{"kind":"bad","title":"Only the longer routes pay","text":"At 8 trips a day, all 58 routes of 100 to 160 nm make money, but only 2 of the 65 routes of 50 to 100 nm do, and none of the 57 under 50 nm. Each trip carries fixed costs (craft payments, dock fees, taxi time) that a short fare can't cover. The best route, Bimini to Marsh Harbour (159.9 nm), earns about $697K per craft a year but leaves almost no battery reserve."},"notes":{"Puerto Rico & Virgin Islands":"Only 5 of 28 routes pay. The islands sit close together, so most hops are short (59 nm on average).","Hawaii":"The best share of any market: 10 of 23 routes pay.","Florida & Bahamas":"Home of the best route: Bimini to Marsh Harbour, about $697K per craft a year.","Adriatic":"11 of 30 routes pay. Vis to Rijeka (159.5 nm) is the market's best at about $693K per craft a year.","Under 50 nm":"None of the 57 routes make money. On average each craft would lose about $694K a year.","50-100 nm":"Only 2 of 65 pay, both near 100 nm: Boston to Nantucket (+$28K) and San Juan to St. Croix (+$4K).","100-160 nm":"All 58 routes pay at 8 trips a day.","Never breaks even at this fare":"32 routes, all short: the fare per trip is below the cost per trip, so more trips only lose more."},"slots":{"fixtures":{"label":"Market","sizeLabel":"routes in range","sizeFmt":"int","items":[{"name":"US Northeast","short":"US Northeast","size":37.0,"metrics":{"routes":37.0,"prof":13.0,"share":35.14,"pcy":-183910.16,"best":661851,"nm":80.2},"health":35.14},{"name":"Adriatic","short":"Adriatic","size":30.0,"metrics":{"routes":30.0,"prof":11.0,"share":36.67,"pcy":-156971.1,"best":692807,"nm":82.64},"health":36.67},{"name":"Puerto Rico & Virgin Islands","short":"Puerto Rico & USVI","size":28.0,"metrics":{"routes":28.0,"prof":5.0,"share":17.86,"pcy":-422792.25,"best":295907,"nm":58.59},"health":17.86},{"name":"Florida & Bahamas","short":"Florida & Bahamas","size":24.0,"metrics":{"routes":24.0,"prof":9.0,"share":37.5,"pcy":-76347.38,"best":697229,"nm":89.93},"health":37.5},{"name":"Hawaii","short":"Hawaii","size":23.0,"metrics":{"routes":23.0,"prof":10.0,"share":43.48,"pcy":-114451.48,"best":679540,"nm":86.48},"health":43.48},{"name":"Auckland & Hauraki Gulf","short":"Auckland","size":21.0,"metrics":{"routes":21.0,"prof":5.0,"share":23.81,"pcy":-269144.38,"best":669590,"nm":72.49},"health":23.81},{"name":"Red Sea","short":"Red Sea","size":17.0,"metrics":{"routes":17.0,"prof":7.0,"share":41.18,"pcy":-99301.53,"best":651901,"nm":87.85},"health":41.18}]},"movers":{"label":"Route length","sizeLabel":"routes","sizeFmt":"int","items":[{"name":"Under 50 nm","short":"Under 50 nm","size":57.0,"metrics":{"routes":57.0,"prof":0.0,"share":0.0,"pcy":-693868.82,"best":-521109,"nm":34.07},"speed":0,"health":0.0},{"name":"50-100 nm","short":"50-100 nm","size":65.0,"metrics":{"routes":65.0,"prof":2.0,"share":3.08,"pcy":-241586.92,"best":28359,"nm":74.98},"speed":3.08,"health":3.08},{"name":"100-160 nm","short":"100-160 nm","size":58.0,"metrics":{"routes":58.0,"prof":58.0,"share":100.0,"pcy":346496.59,"best":697229,"nm":128.18},"speed":100.0,"health":100.0}]},"terminals":{"label":"Break-even point","sizeLabel":"routes","sizeFmt":"int","items":[{"name":"Breaks even at 8 trips or fewer","short":"Up to 8 trips","size":60.0,"metrics":{"routes":60.0,"prof":60.0,"share":100.0,"pcy":335486.63,"best":697229,"nm":127.18},"health":100.0},{"name":"Needs more trips, still fits a day","short":"More trips, doable","size":34.0,"metrics":{"routes":34.0,"prof":0.0,"share":0.0,"pcy":-143719.47,"best":-22497,"nm":83.84},"health":0.0},{"name":"Needs more trips than fit in a day","short":"Too many trips","size":54.0,"metrics":{"routes":54.0,"prof":0.0,"share":0.0,"pcy":-467857.37,"best":-274567,"nm":54.52},"health":0.0},{"name":"Never breaks even at this fare","short":"Never","size":32.0,"metrics":{"routes":32.0,"prof":0.0,"share":0.0,"pcy":-785478.41,"best":-644933,"nm":25.79},"health":0.0}],"card":["routes","share","pcy","nm"]},"actors":{"label":"Verdict at 8 trips a day","sizeLabel":"routes","sizeFmt":"int","items":[{"name":"Loses money at 8 trips a day","short":"Loses money","size":120,"metrics":{"routes":120,"prof":0.0,"share":0.0,"pcy":-460717.24,"best":-22497,"nm":55.16},"health":0.0,"people":11},{"name":"Profitable at 8 trips a day","short":"Profitable","size":60.0,"metrics":{"routes":60.0,"prof":60.0,"share":100.0,"pcy":335486.63,"best":697229,"nm":127.18},"health":100.0,"people":6}]}},"words":{"fixture":"Market dock","mover":"Seaglider","terminal":"Charger","actor":"Operators","landmark":"Operator model","fixtureHint":"More seagliders moored","moverHint":"Bigger seaglider"}};
-const FONT = '"Poppins","Inter","Segoe UI",sans-serif';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const J = id => JSON.parse(document.getElementById(id).textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = (a, f) => a.reduce((t, r) => t + (f(r) || 0), 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (document.fonts) { try { await Promise.race([document.fonts.load('700 40px "Poppins"'), new Promise(r=>setTimeout(r,1500))]); } catch(e){} }
-const $ = id => document.getElementById(id);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = s => { const d = String(s); return MON[+d.slice(5,7)-1] + ' ' + d.slice(0,4); };
+const COL = {navy:0x0B2545, teal:0x13A7B5, tealS:0x8FD3DB, orange:0xF26B3A, grey:0xA7B4C2, white:0xF7F9FB, sand:0xEFE6D2};
+const FONT = '"Poppins","Inter","Segoe UI",sans-serif';
+const fontsReady = Promise.race([document.fonts ? Promise.all([document.fonts.load('600 40px Poppins'), document.fonts.load('500 40px Inter')]) : Promise.resolve(), new Promise(r => setTimeout(r, 2500))]);
 
-// ===== Domain kits =====
-// A kit dresses the world for one domain. The plan is linear: SOURCE site (x=-42) - HERO site (x=0, holds fixtures and people)
-// - DESTINATION site (x=+42), joined by a road where the movers shuttle back and forth.
-// Kit members: sky, ground, road{color,dash}, route{x0,x1}, from, to, words, hero(), source(), dest(), terminalAt{x,z,dx,y},
-//   terminalBase(), fixture(item), mover(item), terminal(item), landmark(text), signAt, moverLift, actor(col,k).
-// Builders return a THREE.Group with its origin at floor level, centered. Front of movers faces +x.
-// item: {name, short, size, size01 (0-1), share, color (THREE.Color, profit/health), tag, metrics}
-const signBoard = (text, accent=0x2a78d6) => {
-  const g = new THREE.Group();
-  g.add(box(0.25,5,0.25,0x8693a8,-3.4,2.5,0), box(0.25,5,0.25,0x8693a8,3.4,2.5,0));
-  g.add(box(8,2,0.3,0xffffff,0,5.2,0), box(8,0.18,0.34,accent,0,4.3,0));
-  const t = label(text,{size:1.25,bg:'rgba(255,255,255,0)',edge:'rgba(0,0,0,0)',color:'#14202e'}); t.position.set(0,5.3,0.35); g.add(t);
-  return g;
-};
-const wheelSet = (g, xs, zs, r=0.34) => xs.forEach(x => zs.forEach(z => { const w = cyl(r,r,0.22,0x20242c,x,r,z,{seg:14}); w.rotation.x = Math.PI/2; g.add(w); }));
-const lights = (g, x, y, z) => g.add(box(0.06,0.2,0.3,0xfff3b0,x,y,z+0.4,{glow:0xffe27a}), box(0.06,0.2,0.3,0xfff3b0,x,y,z-0.4,{glow:0xffe27a}));
-const counterBlock = (x, color=0x4a3a2e, top=0xd8c7b0) => { const c = new THREE.Group();
-  c.add(box(8,1.1,1.5,color,0,0.55,0), box(8.2,0.1,1.7,top,0,1.15,0)); c.position.set(x,0.3,5.3); scene.add(c); };
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14; if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.hidden = true; }
 
-
-// ---- REGENT helpers: a seaglider model, palms, islets, buoys ----
-const SEA = 0x5bb9cc, SAND = 0xead9b0, WOOD = 0xb8875a, WHITE = 0xf6f8fa, NAVY = 0x0B2545, TEAL = 0x13A7B5, ORANGE = 0xF26B3A;
-let regentLane = 0;
-// front faces +x; wing span along z; `accent` carries the health colour (side band and tail stripe)
-function seaglider(accent=TEAL){
-  const g = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 2.1, 6, 14), mat(WHITE)); hull.rotation.z = Math.PI/2; hull.position.y = 0.78; hull.castShadow = true; g.add(hull);
-  g.add(box(2.5,0.16,0.88,accent,-0.1,0.62,0));
-  g.add(box(0.55,0.24,0.8,NAVY,1.05,0.98,0,{noShadow:true}));
-  for (let i=0;i<4;i++) for (const z of [0.41,-0.41]) g.add(box(0.2,0.16,0.04,0x22304a,0.45-i*0.42,0.88,z,{noShadow:true}));
-  g.add(box(0.8,0.1,4.4,accent,0.15,1.28,0));
-  [-1.95,-1.45,-0.95,-0.5,0.5,0.95,1.45,1.95].forEach(z=>{
-    const n = cyl(0.08,0.11,0.42,0xdfe5eb,0.66,1.28,z,{seg:8}); n.rotation.z = Math.PI/2; g.add(n);
-    const d = cyl(0.27,0.27,0.02,0x8a99aa,0.88,1.28,z,{seg:18,transparent:true,opacity:0.45,noShadow:true}); d.rotation.z = Math.PI/2; g.add(d); });
-  for (const z of [-2.15,2.15]) g.add(box(0.22,0.62,0.1,0xeef2f6,0.15,0.94,z), box(0.95,0.2,0.34,WHITE,0.15,0.55,z), box(0.95,0.09,0.34,ORANGE,0.15,0.41,z));
-  g.add(box(0.55,1.05,0.1,0xeef2f6,-1.3,1.38,0), box(0.46,0.08,1.7,0xeef2f6,-1.38,1.9,0), box(0.56,0.22,0.12,accent,-1.3,1.6,0));
-  return g;
+/* ---------- flip tiles and sparklines ---------- */
+function flip(el, text){
+  if (!el || el.dataset.v === text) return;
+  el.dataset.v = text; let d = 0;
+  el.innerHTML = [...text].map(c => /\d/.test(c) ? `<span class="dg" style="animation-delay:${(d++) * 90}ms">${c}</span>` : `<span class="sp">${esc(c)}</span>`).join('');
 }
-function palm(x,z,h=3.2){ const t = cyl(0.14,0.22,h,0x8a6a45,x,h/2,z,{seg:7}); t.rotation.z = 0.08; scene.add(t);
-  for (let i=0;i<6;i++){ const l = box(1.8,0.06,0.45,0x2e9a55,x+Math.cos(i)*0.8,h+0.05,z+Math.sin(i)*0.8); l.rotation.y = -i; l.rotation.z = 0.25; scene.add(l); } }
-function islet(x,z,r){ scene.add(cyl(r,r*1.15,0.5,SAND,x,0,z,{seg:20})); const n = r > 3 ? 3 : 1; for (let i=0;i<n;i++) palm(x+(i-(n-1)/2)*r*0.45, z+(i%2)*0.6, 2.6+rnd()*1.2); }
-function buoy(x,z,c){ scene.add(cyl(0.25,0.32,0.7,c,x,0.3,z,{seg:10}), cyl(0.05,0.05,0.6,0x555555,x,0.95,z,{seg:6})); }
-function seaDecor(){
-  [[-62,-26,4],[-20,-30,3],[24,-28,3.5],[64,-22,4.5],[-58,38,4],[-12,40,3],[30,38,3.5],[66,34,4]].forEach(([x,z,r])=>islet(x,z,r));
-  for (let x=-60;x<=60;x+=12){ buoy(x,10.6,0xd03b3b); buoy(x+6,24.2,0x1baf7a); }
-  for (let i=0;i<60;i++){ const x = -85+rnd()*170, z = -45+rnd()*100; if (Math.abs(z-17) < 9 || (Math.abs(x) < 58 && z > -13 && z < 12)) continue;
-    scene.add(box(1.2+rnd()*1.6,0.03,0.08,0xe9f7fb,x,0.02,z,{noShadow:true})); } }
-
-const KITS = {
-
-// ---- regent: REGENT's seaglider factory, its customers' harbor, and the islands seagliders fly to ----
-regent: {
-  sky:['#4fa8e3','#9fd3f0','#def2fb'], ground:SEA, bounce:0x6cc6d6, road:{color:0x3d9cba, dash:0xe9f7fb, edge:0xcdebf1},
-  from:'the REGENT factory', to:'islands and coastal cities',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Dock', mover:'Seaglider', terminal:'Charger', actor:'People', landmark:'Whole harbor', fixtureHint:'More seagliders moored', moverHint:'Bigger seaglider'},
-  hero(){ hall({floor:[0xc9a06e,0xbd935f], wall:0xf6f8fa, band:TEAL, pave:0xe6dcc6});
-    for (let x=-17;x<=17;x+=2.8) for (const z of [-11.4,11.3]) scene.add(cyl(0.2,0.2,1.4,0x6b4a33,x,-0.1,z,{seg:8}));
-    scene.add(box(1.8,4.6,1.8,WHITE,-12.9,2.6,-7.4), box(2.2,0.3,2.2,NAVY,-12.9,5.05,-7.4), box(2.0,0.9,2.0,0x9fd3e6,-12.9,5.65,-7.4,{transparent:true,opacity:0.8}), box(2.3,0.2,2.3,TEAL,-12.9,6.2,-7.4));
-    siteLabel('CUSTOMER HARBOR',0,-9,12.6); seaDecor(); },
-  source(){ slab(-42,0,28,20,SAND);
-    scene.add(box(18,7,11,WHITE,-44,3.5,-3.5), box(18.6,0.5,11.6,0x8693a8,-44,7.25,-3.5), box(18.1,0.9,11.1,TEAL,-44,6.1,-3.5), box(9,5.2,0.2,0x2b3550,-44,2.6,2.06));
-    const sg = seaglider(TEAL); sg.scale.setScalar(1.25); sg.position.set(-44,0.05,4.8); sg.rotation.y = -Math.PI/2; scene.add(sg);
-    glassBlock(-31,4,5,5,5,0xa9c7d6); crane(-31,-6);
-    siteLabel('REGENT SEAGLIDER FACTORY',-42,0,11.5); },
-  dest(){ slab(42,0,28,20,SAND);
-    house(34,-5,0xf4efe6,0xb5543c); house(40,-6,0xe6edf4,0x4b6a8a); house(46,-5,0xf1e3c9,0x7a5a4a); glassBlock(52,-4,5,8,5,0xa9d5e0);
-    scene.add(cyl(0.9,1.2,7,0xffffff,54,3.5,5,{seg:16}), cyl(0.93,0.93,1.2,0xd03b3b,54,2.2,5,{seg:16}), cyl(0.93,0.93,1.2,0xd03b3b,54,4.8,5,{seg:16}),
-      cyl(0.7,0.7,1,0xfff3b0,54,7.5,5,{seg:12,glow:0xffe27a}), cyl(0.2,0.9,0.8,NAVY,54,8.4,5,{seg:12}), box(3,0.3,6,WOOD,40,0.15,7));
-    const sg = seaglider(TEAL); sg.scale.setScalar(0.9); sg.position.set(44.5,0.05,7.2); sg.rotation.y = Math.PI/2; scene.add(sg);
-    for (const [x,z] of [[33,3],[36.5,5.5],[47,3],[49,-9],[31,-8]]) palm(x,z,3+rnd());
-    siteLabel('ISLANDS & COASTAL CITIES',42,0,11.5); },
-  fixture(it){ const g = new THREE.Group(), n = 1 + Math.round(it.size01*2), h = 1.9 + it.size01*0.9;
-    g.add(box(4.0,0.25,2.6,WOOD,0,0.12,0));
-    for (const x of [-1.8,1.8]) for (const z of [-1.1,1.1]) g.add(cyl(0.08,0.08,h,0x8693a8,x,0.25+h/2,z,{seg:8}));
-    g.add(box(4.2,0.16,2.8,it.color,0,0.3+h,0));
-    for (let i=0;i<n;i++){ const s = seaglider(it.color); s.scale.setScalar(0.34); s.position.set((i-(n-1)/2)*1.25,0.25,0); g.add(s); }
-    return g; },
-  moverLift:0.85,
-  mover(it){ const g = new THREE.Group(), k = regentLane++, i = seaglider(it.color), base = (k%2)*0.9;
-    i.scale.setScalar(0.8 + 0.5*it.size01); i.position.y = base; g.add(i);
-    g.add(box(4.2,0.02,0.9,0xffffff,-3.2,-0.84,0,{transparent:true,opacity:0.55,noShadow:true}));
-    onTick((dt,n,mv)=>{ i.position.y = base + Math.sin(n*1.7+k)*0.12*mv; i.rotation.x = Math.sin(n*1.1+k)*0.04*mv; });
-    return g; },
-  terminal(it){ const g = new THREE.Group(), h = 0.9 + it.share*1.2;
-    g.add(box(0.9,0.25,0.9,0x8693a8,0,0.12,0), box(0.45,h,0.4,WHITE,0,0.25+h/2,0), box(0.36,0.42,0.04,0x9fe3d6,0,0.25+h-0.35,0.21,{glow:TEAL}), box(0.5,0.12,0.45,TEAL,0,0.31+h,0));
-    const c = cyl(0.04,0.04,0.9,0x20242c,0.3,0.6,0.25,{seg:6}); c.rotation.z = 0.5; g.add(c); return g; },
-  actor(col,k){ const p = person(col,{},k); if (k%2===0) p.add(box(0.32,0.42,0.16,0x2b3550,0.34,0.45,0), box(0.04,0.18,0.04,0x2b3550,0.34,0.75,0)); return p; },
-  landmark(t){ const g = new THREE.Group(), s = label(t,{size:1.5,bg:'rgba(255,255,255,.97)',edge:'rgba(19,167,181,.9)',color:'#0B2545'}), w = s.scale.x;
-    for (const x of [-w*0.4, w*0.4]) g.add(box(0.3,5.2,0.3,0x8693a8,x,2.6,-0.2));
-    g.add(box(w*0.98,0.22,0.3,TEAL,0,4.55,-0.2)); s.position.set(0,5.5,0.2); g.add(s); return g; },
-  signAt:{x:0,y:3,z:-9.4,s:1},
-},
-
-// ---- retail: shops, ecommerce, FMCG, marketplaces ----
-retail: {
-  sky:['#5fa8e6','#a9d3f2','#dcedf8'], ground:0x86b868, road:{color:0x4c525c, dash:0xf2f2ee}, from:'the warehouse', to:'customers',
-  words:{fixture:'Shelf', mover:'Van', terminal:'Dock bay', actor:'Customers', landmark:'Whole store', fixtureHint:'Fuller shelf', moverHint:'Bigger van'},
-  hero(){ hall({}); trees(); },
-  source(){ warehouse(-42,{doors:[-48.75,-44.25,-39.75,-35.25]}); siteLabel('WAREHOUSE',-42,0,11);
-    for (let i=0;i<4;i++) container(-52+i*0.0, 0.75+(i%2)*1.5, -13+(i>1?3.4:0), [0xd03b3b,0x2a78d6,0xeda100,0x1baf7a][i]); },
-  dest(){ neighborhood(42,'CUSTOMERS'); },
-  terminalAt:{x:-41.75, z:9.5, dx:4.5, y:0.06},
-  fixture(it){ const g = new THREE.Group(), n = Math.round(6 + 18*it.size01);
-    for (const sx of [-2.05,2.05]) for (const sz of [-0.6,0.6]) g.add(box(0.12,4.1,0.12,0x8693a8,sx,2.0,sz));
-    [0.2,1.45,2.7,3.95].forEach(y=>g.add(box(4.3,0.1,1.4,0xaab5c6,0,y,0)));
-    const slots = []; for (let l=0;l<3;l++) for (let j=0;j<8;j++) slots.push([l,j]); slots.sort(()=>rnd()-0.5);
-    slots.slice(0,n).forEach(([l,j])=>{ const c = it.color.clone().offsetHSL(0,0,(rnd()-0.5)*0.12);
-      for (let k=0;k<(rnd()>0.6?2:1);k++) g.add(box(0.46,0.5,0.9,c,-1.8+j*0.51,0.5+l*1.25+k*0.5,0)); });
-    g.add(box(4.3,0.7,0.12,it.color,0,4.35,0.65)); return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.5*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(2.2,1.5,1.3,0xf4f6fa,-0.3,1.2,0), box(1.0,1.05,1.25,it.color,1.35,0.95,0), box(0.05,0.55,1.05,0x22304a,1.88,1.15,0,{noShadow:true}), box(2.2,0.28,1.34,it.color,-0.3,0.65,0));
-    lights(i,1.88,0.65,0); wheelSet(i,[-1.0,1.3],[-0.65,0.65]); return g; },
-  terminal(it){ const g = new THREE.Group(), n = 2+Math.round(it.share*7);
-    g.add(box(2.2,0.18,2.0,0x9a7b52,0,0.09,0));
-    for (let k=0;k<n;k++) g.add(box(0.7,0.55,0.7,0xc89b5e,-0.7+(k%3)*0.72,0.46+Math.floor(k/9)*0.56,-0.7+Math.floor((k%9)/3)*0.72));
-    g.add(box(0.12,0.12,0.12,0x20242c,0,0.2,1.0)); return g; },
-  landmark(t){ return signBoard(t); }
-},
-
-// ---- datacenter: SaaS, tech, product analytics, IT ops ----
-datacenter: {
-  sky:['#5f9fe0','#a9cdee','#dbe9f6'], ground:0x8fb078, road:{color:0x3f4752, dash:0x7fd6ee}, from:'the offices', to:'edge sites',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Rack', mover:'Drone', terminal:'Console', actor:'Engineers', landmark:'Whole platform', fixtureHint:'Taller rack', moverHint:'Bigger drone'},
-  hero(){ hall({floor:[0xdfe5ea,0xd2dae1], wall:0xe9eef3, band:0x2a78d6, pave:0xcfd6dc});
-    for (let i=0;i<3;i++) scene.add(box(2.6,1.4,2,0xaab5c6,-10+i*3.2,0.7,-11.5), cyl(0.7,0.7,0.15,0x5b6678,-10+i*3.2,1.5,-11.5)); trees(); },
-  source(){ slab(-42,0,26,18,0xcfd6dc); glassBlock(-48,-2,8,13,7); glassBlock(-38,1,7,9,7); glassBlock(-43,-8,6,6,4); siteLabel('OFFICES',-43,0,17); },
-  dest(){ slab(42,0,26,18,0xcfd6dc); mast(37,-3,12); mast(44,3,10); mast(50,-4,13);
-    for (let i=0;i<3;i++) scene.add(box(4,2,2.2,0xaab5c6,36+i*6,1,6), box(3.6,0.1,0.1,0x5cc9b6,36+i*6,1.2,7.15,{glow:0x5cc9b6})); siteLabel('EDGE SITES',44,0,16); },
-  fixture(it){ const g = new THREE.Group(), h = 2.6+it.size01*1.6;
-    for (let r=-1;r<=1;r++){ const x = r*1.35;
-      g.add(box(1.2,h,1.0,0x2b3550,x,h/2,0));
-      for (let y=0.35;y<h-0.3;y+=0.28) g.add(box(0.9,0.07,0.04,it.color,x,y,0.52,{glow:it.color}));
-      g.add(cyl(0.35,0.35,0.06,0x5b6678,x,h+0.03,0,{seg:12})); }
-    return g; },
-  moverLift:3.2,
-  mover(it){ const g = new THREE.Group(), s = 0.9+0.6*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(1.4,0.3,1.2,0xf4f6fa,0,0,0), box(1.42,0.12,1.22,it.color,0,0.05,0), box(0.8,0.6,0.7,0x33415a,0,-0.5,0));
-    for (const [x,z] of [[0.8,0.7],[0.8,-0.7],[-0.8,0.7],[-0.8,-0.7]]){ i.add(box(0.1,0.1,0.1,0x5b6678,x*0.8,0.1,z*0.8)); const r = cyl(0.42,0.42,0.04,0x9fe3d6,x,0.2,z,{seg:18,transparent:true,opacity:0.6}); i.add(r); onTick((dt,n)=>{ r.rotation.y = n*30; }); }
-    return g; },
-  terminal(it){ const g = new THREE.Group(), h = 0.5+it.share*1.0;
-    g.add(box(1.5,0.8,0.8,0x8693a8,0,0.4,0), box(1.2,h,0.1,0x1c2440,0,0.8+h/2,-0.1), box(1.1,h*0.85,0.04,0x9fe3d6,0,0.8+h/2,-0.04,{glow:0x5cc9b6})); return g; },
-  landmark(t){ return signBoard(t, 0x2a78d6); }
-},
-
-// ---- healthcare: hospitals, clinics, pharma, public health ----
-healthcare: {
-  sky:['#74b4e8','#bcdff4','#e6f3fa'], ground:0x9cc47e, road:{color:0x50565f, dash:0xf2f2ee}, from:'homes', to:'clinics',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:1.5},
-  words:{fixture:'Ward bay', mover:'Ambulance', terminal:'Desk', actor:'Patients', landmark:'Whole hospital', fixtureHint:'More beds', moverHint:'Bigger ambulance'},
-  hero(){ hall({floor:[0xf1f4f6,0xe4eaee], wall:0xffffff, band:0x14867a, pave:0xe3e8ec});
-    scene.add(box(1.8,0.5,0.1,0x14867a,0,4.3,-8.82), box(0.5,1.8,0.1,0x14867a,0,4.3,-8.82)); trees(); },
-  source(){ neighborhood(-42,'HOMES'); },
-  dest(){ warehouse(42,{w:18,d:10,h:5,wall:0xffffff,roof:0xcfd6dc,band:0x14867a}); scene.add(box(1.8,0.5,0.1,0x14867a,42,3.2,5.1), box(0.5,1.8,0.1,0x14867a,42,3.2,5.1));
-    scene.add(cyl(3,3,0.1,0xcfd6dc,52,0.08,-9,{seg:24}), box(2,0.05,0.4,0xffffff,52,0.15,-9), box(0.4,0.05,2,0xffffff,52,0.15,-9)); siteLabel('CLINICS',42,0,9); },
-  fixture(it){ const g = new THREE.Group(), n = 1+Math.round(it.size01*3);
-    g.add(box(4.2,1.9,0.05,0xbfe3ee,0,1.2,-1.2,{transparent:true,opacity:0.7}));
-    for (let b=0;b<n;b++){ const x = (b-(n-1)/2)*1.05;
-      g.add(box(0.9,0.5,2.0,0x8693a8,x,0.35,0.1), box(0.88,0.22,1.9,0xffffff,x,0.7,0.1), box(0.9,0.14,1.25,it.color,x,0.86,0.45),
-            box(0.6,0.12,0.4,0xffffff,x,0.86,-0.7), box(0.9,0.9,0.08,0x8693a8,x,0.95,-0.9)); }
-    g.add(cyl(0.04,0.04,1.6,0x8693a8,2.0,0.8,-0.6), box(0.5,0.35,0.06,0x1c2440,2.0,1.7,-0.6), box(0.4,0.25,0.04,0x6be3a0,2.0,1.7,-0.56,{glow:0x3ec97d})); return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.5*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(2.2,1.6,1.3,0xffffff,-0.3,1.25,0), box(1.0,1.1,1.25,0xffffff,1.35,0.95,0), box(0.05,0.55,1.05,0x22304a,1.88,1.15,0,{noShadow:true}),
-          box(2.22,0.3,1.34,it.color,-0.3,0.95,0), box(0.6,0.12,0.04,0x14867a,-0.3,1.6,0.67), box(0.12,0.6,0.04,0x14867a,-0.3,1.6,0.67));
-    const bar = box(0.3,0.15,1.0,0xffffff,0.3,2.1,0,{glow:0xff3b30}); i.add(bar); onTick((dt,n)=>{ bar.material.emissiveIntensity = Math.sin(n*10)>0 ? 1 : 0.1; });
-    lights(i,1.88,0.65,0); wheelSet(i,[-1.0,1.3],[-0.65,0.65]); return g; },
-  terminalBase(){ counterBlock(8, 0xe8edf2, 0xffffff); },
-  terminal(it){ const g = new THREE.Group(), h = 0.4+it.share*1.0;
-    g.add(box(1.2,0.3,0.8,0xdfe6ee,0,0.15,0), box(0.9,h,0.08,0x1c2440,0,0.3+h/2,-0.1), box(0.8,h*0.85,0.04,0x9fe3d6,0,0.3+h/2,-0.05,{glow:0x5cc9b6})); return g; },
-  landmark(t){ const g = signBoard(t, 0x14867a); g.add(box(1.4,0.4,0.2,0x14867a,0,6.7,0), box(0.4,1.4,0.2,0x14867a,0,6.7,0)); return g; }
-},
-
-// ---- factory: manufacturing, supply chain, logistics, operations ----
-factory: {
-  sky:['#6aa6dc','#b2d2ea','#e1eef7'], ground:0x9fae88, road:{color:0x4b5058, dash:0xf2c94c}, from:'suppliers', to:'the port',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Machine', mover:'Truck', terminal:'Line', actor:'Workers', landmark:'Whole plant', fixtureHint:'Taller machine', moverHint:'Bigger truck'},
-  hero(){ hall({floor:[0xcfd3d6,0xc3c8cc], wall:0xdfe3e6, band:0xf2a31b, pave:0xc9ccce});
-    scene.add(cyl(1.0,1.4,14,0x9aa3ad,13,7,-12), cyl(1.05,1.05,0.8,0xf2a31b,13,13.6,-12)); trees(); },
-  source(){ slab(-42,0,28,20,0xcdbf9e); for (const [x,z] of [[-52,-4],[-48,-4],[-52,2],[-48,2]]) silo(x,z,6+((x+z)%3)); 
-    for (let i=0;i<3;i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(3,2.6,12), mat(0xb59a6a)); c.position.set(-40+i*4.5,1.3,-3); c.castShadow = true; scene.add(c); }
-    for (let i=0;i<3;i++) container(-38+i*4,0.75,5,[0x2a78d6,0xd03b3b,0x1baf7a][i]); siteLabel('SUPPLIERS',-44,0,12); },
-  dest(){ warehouse(42,{w:22,d:14,h:6,band:0xf2a31b,doors:[36,42,48]}); crane(54,-12);
-    for (let i=0;i<4;i++) for (let r=0;r<2;r++) container(34+i*4.2,0.75+r*1.5,-12,[0x2a78d6,0xd03b3b,0xeda100,0x1baf7a][(i+r)%4]); siteLabel('PORT',42,0,11); },
-  fixture(it){ const g = new THREE.Group(), h = 1.4+it.size01*1.6;
-    g.add(box(3.6,0.5,2.2,0x33415a,0,0.25,0), box(2.6,h,1.8,0x8b9db5,-0.3,0.5+h/2,0), box(1.2,0.9,0.1,0x1c2440,-0.3,1.0,0.95));
-    const arm = new THREE.Group(); arm.position.set(1.0,0.5+h,0); arm.add(cyl(0.16,0.16,1.4,0x5b6678,0,0.7,0), box(1.5,0.2,0.3,0xf2a31b,-0.7,1.4,0)); g.add(arm);
-    onTick((dt,n)=>{ arm.rotation.y = Math.sin(n*1.2+it.size01*5)*0.9; });
-    g.add(cyl(0.05,0.05,1.0,0x5b6678,1.55,0.5+h+0.5,0.7));
-    g.add(cyl(0.2,0.2,0.3,it.color,1.55,0.5+h+1.15,0.7,{glow:it.color}), cyl(0.2,0.2,0.25,0x6b7280,1.55,0.5+h+0.85,0.7)); return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.5*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(1.1,1.3,1.3,0xf2a31b,1.7,1.05,0), box(0.05,0.55,1.05,0x22304a,2.26,1.3,0,{noShadow:true}), box(3.4,1.7,1.4,0xf4f6fa,-0.7,1.4,0), box(3.42,0.3,1.44,it.color,-0.7,0.9,0));
-    lights(i,2.26,0.7,0); wheelSet(i,[-1.8,-0.6,1.8],[-0.7,0.7]); return g; },
-  terminal(it){ const g = new THREE.Group(), n = 1+Math.round(it.share*8);
-    g.add(box(1.6,0.35,0.9,0x33415a,0,0.55,0), box(1.5,0.08,0.7,0x5b6678,0,0.76,0), cyl(0.06,0.06,1.0,0x8693a8,-0.7,0.3,0.4), cyl(0.06,0.06,1.0,0x8693a8,0.7,0.3,0.4));
-    for (let k=0;k<Math.min(n,4);k++) g.add(box(0.3,0.25,0.3,0xc89b5e,-0.5+k*0.35,0.93,0)); return g; },
-  landmark(t){ return signBoard(t, 0xf2a31b); },
-  actor(col,k){ return person(col,{hat:0xffd23f},k); }
-},
-
-// ---- city: finance, real estate, telecom, generic business ----
-city: {
-  signAt:{x:0,y:0,z:10.2,s:0.55},
-  sky:['#5aa0e0','#a6cdee','#dbeaf6'], ground:0x8fb572, road:{color:0x454b55, dash:0xf2f2ee}, from:'the suburbs', to:'the harbor',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Tower', mover:'Car', terminal:'Kiosk', actor:'Clients', landmark:'Whole portfolio', fixtureHint:'Taller tower', moverHint:'Bigger car'},
-  hero(){ hall({floor:[0xe0ddd5,0xd5d1c8], walls:false, pave:0xd3cfc5});
-    for (let i=-1;i<=1;i+=2) scene.add(box(26,0.5,0.8,0xb9b3a4,0,0.55,i*8.8), box(26,0.12,0.9,0x6bb06a,0,0.85,i*8.8)); trees(); },
-  source(){ neighborhood(-42,'SUBURBS'); },
-  dest(){ slab(42,0,30,20,0xcdd3d8); slab(46,-4,22,12,0x4f9fd6,0.08); crane(36,5); crane(46,5);
-    for (let i=0;i<4;i++) for (let r=0;r<2;r++) container(32+i*4.2,0.75+r*1.5,-1.5,[0x2a78d6,0xd03b3b,0xeda100,0x1baf7a][(i+r)%4]); siteLabel('HARBOR',42,0,12); },
-  fixture(it){ const g = new THREE.Group(), h = 3+it.size01*8;
-    g.add(box(3.4,0.5,2.8,0xc9c4b8,0,0.25,0), box(3.0,h,2.4,0xa9bdd2,0,0.5+h/2,0));
-    for (let y=1.0;y<h;y+=0.8) g.add(box(3.04,0.36,2.44,0x2f4560,0,y+0.5,0));
-    g.add(box(3.1,0.5,2.5,it.color,0,h+0.75,0), box(1.0,0.5,0.8,0x8693a8,0.6,h+1.25,0)); return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.4*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(2.3,0.6,1.2,it.color,0,0.65,0), box(1.2,0.6,1.1,0xdfe8f2,-0.1,1.2,0), box(0.9,0.12,0.5,0xf2c94c,-0.1,1.55,0));
-    lights(i,1.15,0.7,0); wheelSet(i,[-0.75,0.8],[-0.6,0.6],0.3); return g; },
-  terminal(it){ const g = new THREE.Group(), h = 1.2+it.share*1.4;
-    g.add(box(0.9,h,0.7,0x33415a,0,h/2,0), box(0.7,0.6,0.05,0x9fe3d6,0,h*0.7,0.37,{glow:0x5cc9b6})); return g; },
-  landmark(t){ return signBoard(t); }
-},
-
-// ---- hospitality: restaurants, cafes, hotels, food delivery ----
-hospitality: {
-  sky:['#6fb1e6','#bcdcf2','#e8f3fa'], ground:0x90bd6e, road:{color:0x585c66, dash:0xf2f2ee}, route:{x0:-6, x1:35}, from:'the restaurant', to:'customers',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:1.5},
-  words:{fixture:'Table', mover:'Scooter', terminal:'Station', actor:'Guests', landmark:'Whole restaurant', fixtureHint:'More plates', moverHint:'Bigger scooter'},
-  hero(){ hall({floor:[0xcda67a,0xc29a6c], wall:0xf6ecde, band:0xe5873a, pave:0xe4d9c4}); trees(); },
-  source(){ cropField(-46,-2,24,14); scene.add(box(6,4,5,0xb5543c,-34,2,-4), box(6.4,0.5,5.4,0x6b4a33,-34,4.2,-4)); siteLabel('FARMS',-44,0,8); },
-  dest(){ neighborhood(42,'CUSTOMERS'); },
-  fixture(it){ const g = new THREE.Group(), n = 2+Math.round(it.size01*6);
-    g.add(cyl(0.12,0.12,0.8,0x6b4a33,0,0.4,0), cyl(0.9,0.9,0.1,0x6b4a33,0,0.8,0), cyl(1.0,1.0,0.06,it.color,0,0.88,0,{seg:24}));
-    for (let k=0;k<n;k++){ const a = k/n*Math.PI*2; g.add(cyl(0.2,0.17,0.05,0xffffff,0.55*Math.cos(a),0.94,0.55*Math.sin(a)), cyl(0.07,0.06,0.1,0xc89b5e,0.3*Math.cos(a+0.4),0.97,0.3*Math.sin(a+0.4))); }
-    for (let k=0;k<4;k++){ const a = k*Math.PI/2+0.4; g.add(box(0.5,0.5,0.5,0x8b6b4d,1.5*Math.cos(a),0.25,1.5*Math.sin(a))); } return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.9+0.4*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(1.6,0.35,0.5,0x33415a,0,0.55,0), box(0.5,0.9,0.45,0x33415a,0.9,0.9,0), box(0.9,0.9,0.9,it.color,-0.7,1.1,0), box(0.9,0.12,0.92,0xffffff,-0.7,1.6,0));
-    i.add(ball(0.2,0xf2c9a0,0.1,1.55,0), box(0.3,0.6,0.35,0xe5873a,0.1,1.1,0));
-    lights(i,1.2,0.9,0); wheelSet(i,[-0.7,0.8],[0],0.3); return g; },
-  terminalBase(){ counterBlock(8, 0x6b4a33, 0xd8c7b0); },
-  terminal(it){ const g = new THREE.Group(), h = 0.4+it.share*0.9;
-    g.add(box(1.2,h,0.7,0x8693a8,0,h/2,0), box(0.5,0.35,0.5,0x20242c,0.2,h+0.18,0), cyl(0.12,0.12,0.2,0xffffff,-0.3,h+0.1,0)); return g; },
-  landmark(t){ return signBoard(t, 0xe5873a); }
-},
-
-// ---- education: schools, universities, edtech, training ----
-education: {
-  sky:['#6bb1ea','#b9dcf4','#e6f3fb'], ground:0x8dc06d, road:{color:0x555a63, dash:0xf2f2ee}, route:{x0:-35, x1:-8}, from:'homes', to:'school',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Classroom', mover:'Bus', terminal:'Desk', actor:'Students', landmark:'Whole campus', fixtureHint:'More desks', moverHint:'Bigger bus'},
-  hero(){ hall({floor:[0xe8dfc8,0xddd2b8], wall:0xe7c38a, band:0x3a6ea5, pave:0xe0d8c4}); trees(); },
-  source(){ neighborhood(-42,'HOMES'); },
-  dest(){ slab(42,0,28,18,0x6fae4a,0.04); slab(42,0,26,16,0x7cbb55,0.05);
-    for (const dx of [-12.4,12.4]) { scene.add(box(0.2,2,3,0xffffff,42+dx,1,0)); }
-    slab(42,0,0.15,16,0xffffff,0.07); slab(42,0,26,0.15,0xffffff,0.07); siteLabel('SPORTS FIELD',42,0,8); },
-  fixture(it){ const g = new THREE.Group(), n = 2+Math.round(it.size01*4);
-    g.add(box(4.0,1.4,0.1,0x2f5a45,0,1.6,-1.2), box(4.0,0.2,0.12,it.color,0,2.4,-1.2));
-    for (let k=0;k<n;k++){ const x = ((k%3)-1)*1.3, z = Math.floor(k/3)*1.0-0.2;
-      g.add(box(0.9,0.06,0.6,0xc89b5e,x,0.7,z), box(0.06,0.7,0.06,0x8693a8,x-0.4,0.35,z-0.25), box(0.06,0.7,0.06,0x8693a8,x+0.4,0.35,z+0.25), box(0.4,0.4,0.4,0x3a6ea5,x,0.3,z+0.55)); } return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.5*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(3.6,1.5,1.3,0xf2c230,0,1.2,0), box(3.62,0.3,1.34,it.color,0,0.85,0), box(3.0,0.45,1.34,0x22304a,0,1.55,0,{noShadow:true}), box(0.05,0.6,1.1,0x22304a,1.82,1.4,0,{noShadow:true}));
-    lights(i,1.82,0.7,0); wheelSet(i,[-1.1,1.2],[-0.65,0.65]); return g; },
-  terminal(it){ const g = new THREE.Group(), n = 1+Math.round(it.share*4);
-    g.add(box(1.4,0.7,0.8,0xc89b5e,0,0.35,0)); const cs = [0xd03b3b,0x2a78d6,0x1baf7a,0xeda100];
-    for (let k=0;k<n;k++) g.add(box(0.3,0.12,0.4,cs[k%4],-0.4+k*0.05,0.76+k*0.12,0)); return g; },
-  landmark(t){ return signBoard(t, 0x3a6ea5); }
-},
-
-// ---- energy: utilities, climate, agriculture, outdoor sites ----
-energy: {
-  signAt:{x:0,y:0,z:10.2,s:0.55},
-  sky:['#4f9fe0','#9fcdef','#d6e9f6'], ground:0xa0c47a, road:{color:0x6b665d, dash:0xe9e4d6}, from:'the solar field', to:'town',
-  terminalAt:{x:5.2, z:5.3, dx:1.8, y:0.3},
-  words:{fixture:'Turbine', mover:'Truck', terminal:'Transformer', actor:'Technicians', landmark:'Whole site', fixtureHint:'Taller turbine', moverHint:'Bigger truck'},
-  hero(){ hall({floor:[0xc9c4b8,0xbdb8ac], walls:false, pave:0xcfc9bb});
-    for (const x of [-110,-60,70,120]) { const m = new THREE.Mesh(new THREE.ConeGeometry(34,16,12), mat(0x7fa86a,{roughness:1})); m.position.set(x,6,-90); scene.add(m); }
-    for (let x=-45;x<=45;x+=15) pylon(x,-16); wires(-45,45,-16); trees(14); },
-  source(){ slab(-42,0,30,20,0xb9c79a); for (let r=0;r<4;r++) solarRow(-52,-7+r*4.6,7); siteLabel('SOLAR FIELD',-42,0,8); },
-  dest(){ neighborhood(42,'TOWN'); },
-  fixture(it){ const g = new THREE.Group(), h = 4+it.size01*4;
-    g.add(cyl(0.9,1.0,0.3,0xcfd4da,0,0.15,0), cyl(0.12,0.3,h,0xf4f6fa,0,h/2,0), box(0.55,0.5,1.0,it.color,0,h+0.1,0.1));
-    const rotor = new THREE.Group(); rotor.position.set(0,h+0.1,0.7); rotor.add(cyl(0.18,0.18,0.3,0xf4f6fa,0,0,0.05));
-    for (let b=0;b<3;b++){ const arm = new THREE.Group(); arm.rotation.z = b*Math.PI*2/3; arm.add(box(0.14,2.0,0.04,0xf4f6fa,0,1.1,0)); rotor.add(arm); }
-    g.add(rotor);
-    rotor.children[0].rotation.x = Math.PI/2;
-    onTick((dt,n)=>{ rotor.rotation.z = n*(0.6+it.size01*1.2); }); return g; },
-  mover(it){ const g = new THREE.Group(), s = 0.8+0.5*it.size01, i = new THREE.Group(); i.scale.setScalar(s); g.add(i);
-    i.add(box(1.1,1.2,1.3,0xf4f6fa,1.3,1.0,0), box(0.05,0.5,1.05,0x22304a,1.86,1.2,0,{noShadow:true}), box(2.0,0.5,1.4,0xf2a31b,-0.5,0.85,0), box(2.02,0.18,1.44,it.color,-0.5,1.15,0));
-    lights(i,1.86,0.65,0); wheelSet(i,[-1.0,1.3],[-0.65,0.65]); return g; },
-  terminal(it){ const g = new THREE.Group(), h = 0.9+it.share*1.2;
-    g.add(box(1.3,h,0.9,0x8693a8,0,h/2,0)); for (const x of [-0.4,0,0.4]) g.add(cyl(0.07,0.1,0.4,0xe8edf2,x,h+0.2,0,{seg:10})); return g; },
-  landmark(t){ return signBoard(t, 0x1baf7a); },
-  actor(col,k){ return person(col,{hat:0xffffff},k); }
+function spark(svg, vals){
+  if (!svg) return; svg._d = vals;
+  const draw = () => { const v = svg._d, W = svg.clientWidth, H = svg.clientHeight; if (!W || !v.length) return; const mx = Math.max(...v, 1); const x = i => 4 + i * (W - 8) / Math.max(1, v.length - 1), y = d => H - 6 - (d / mx) * (H - 14);
+    const pts = v.map((d, i) => `${x(i).toFixed(1)},${y(d).toFixed(1)}`).join(' ');
+    svg.innerHTML = `<polygon points="4,${H-6} ${pts} ${W-4},${H-6}" fill="var(--teal)" fill-opacity=".14"/><polyline points="${pts}" fill="none" stroke="var(--teal)" stroke-width="2"/><circle cx="${x(v.length-1)}" cy="${y(v[v.length-1])}" r="3.5" fill="var(--or)"/>`; };
+  if (!svg._ro) { svg._ro = new ResizeObserver(draw); svg._ro.observe(svg); }
+  draw();
 }
 
-};
+/* ---------- materials and simple builders ---------- */
+const matCache = new Map();
+function mat(color, o = {}){
+  const key = color + JSON.stringify(o); if (!o.fresh && matCache.has(key)) return matCache.get(key);
+  const {fresh, glow, ...rest} = o;
+  const m = new THREE.MeshStandardMaterial({color, roughness:0.75, metalness:0.03, ...rest});
+  if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0.8; }
+  if (!fresh) matCache.set(key, m); return m;
+}
+function box(w, h, d, color, x = 0, y = 0, z = 0, o = {}){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), o.material || mat(color, o.m || {})); m.position.set(x, y, z); m.castShadow = !o.noShadow; m.receiveShadow = true; return m; }
+function cyl(rt, rb, h, color, x = 0, y = 0, z = 0, o = {}){ const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, o.seg || 16), o.material || mat(color, o.m || {})); m.position.set(x, y, z); m.castShadow = !o.noShadow; m.receiveShadow = true; return m; }
 
-
-const KIT = KITS[D.domain] || KITS.city;
-const W = Object.assign({}, KIT.words, D.words || {});
-
-// ---------- formatting ----------
-const compact = a => a>=1e9 ? (a/1e9).toFixed(2)+'B' : a>=1e6 ? (a/1e6).toFixed(2)+'M' : a>=1e4 ? Math.round(a/1e3)+'K' : a>=1e3 ? (a/1e3).toFixed(1)+'K' : String(Number(a.toFixed(a<10?2:0)));
-const fmt = (v, t='num') => {
-  if (v === null || v === undefined || Number.isNaN(v)) return 'n/a';
-  const neg = v < 0 ? '−' : '', a = Math.abs(v);
-  switch (t) {
-    case 'money': return neg + (D.currency||'$') + compact(a);
-    case 'int': return v.toLocaleString();
-    case 'pct': return neg + Number(a.toFixed(1)) + '%';
-    case 'days': return neg + Number(a.toFixed(1)) + ' days';
-    case 'dec': return neg + a.toFixed(2);
-    case 'text': return String(v);
-    default: return neg + compact(a);
+/* ---------- the seaglider model (front faces +x, wings along z) ---------- */
+// Two merged geometries: BODY (vertex-coloured white hull, navy cockpit, orange float bottoms) and ACCENT (wing, belly band, tail stripe)
+function piece(geo, color, x, y, z, rot){
+  geo.deleteAttribute('uv');
+  if (rot) geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot)));
+  geo.translate(x, y, z);
+  if (color != null){ const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++){ a[i*3] = c.r; a[i*3+1] = c.g; a[i*3+2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+  return geo;
+}
+function buildGliderGeo(detail = 1){
+  const W = 0xf7f9fb, G = 0xe3e8ee, N = 0x0B2545, O = 0xF26B3A, cs = detail ? 14 : 8;
+  const body = [
+    piece(new THREE.CapsuleGeometry(0.42, 2.1, detail ? 6 : 3, cs), W, 0, 0.78, 0, [0, 0, Math.PI / 2]),
+    piece(new THREE.BoxGeometry(0.55, 0.26, 0.8), N, 1.05, 0.98, 0),
+    piece(new THREE.BoxGeometry(0.24, 0.62, 0.1), G, 0.15, 0.94, -2.15), piece(new THREE.BoxGeometry(0.24, 0.62, 0.1), G, 0.15, 0.94, 2.15),
+    piece(new THREE.BoxGeometry(0.95, 0.2, 0.34), W, 0.15, 0.56, -2.15), piece(new THREE.BoxGeometry(0.95, 0.2, 0.34), W, 0.15, 0.56, 2.15),
+    piece(new THREE.BoxGeometry(0.95, 0.09, 0.34), O, 0.15, 0.42, -2.15), piece(new THREE.BoxGeometry(0.95, 0.09, 0.34), O, 0.15, 0.42, 2.15),
+    piece(new THREE.BoxGeometry(0.55, 1.05, 0.1), W, -1.3, 1.38, 0), piece(new THREE.BoxGeometry(0.46, 0.08, 1.7), W, -1.38, 1.9, 0)
+  ];
+  [-1.95, -1.45, -0.95, -0.5, 0.5, 0.95, 1.45, 1.95].forEach(z => body.push(piece(new THREE.CylinderGeometry(0.08, 0.11, 0.42, detail ? 8 : 5), G, 0.66, 1.28, z, [0, 0, Math.PI / 2])));
+  if (detail){
+    for (let i = 0; i < 4; i++) for (const z of [0.415, -0.415]) body.push(piece(new THREE.BoxGeometry(0.2, 0.16, 0.04), 0x22304a, 0.45 - i * 0.42, 0.88, z));
+    [-1.95, -1.45, -0.95, -0.5, 0.5, 0.95, 1.45, 1.95].forEach(z => body.push(piece(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), 0x8a99aa, 0.89, 1.28, z, [0, 0, Math.PI / 2])));
   }
-};
-const MD = D.metricDefs;
-const fm = (key, v) => fmt(v, (MD[key]||{}).fmt);
+  const accent = [
+    piece(new THREE.BoxGeometry(0.8, 0.1, 4.4), null, 0.15, 1.28, 0),
+    piece(new THREE.BoxGeometry(2.5, 0.16, 0.9), null, -0.1, 0.62, 0),
+    piece(new THREE.BoxGeometry(0.57, 0.22, 0.12), null, -1.3, 1.6, 0)
+  ];
+  return {body: mergeGeometries(body), accent: mergeGeometries(accent)};
+}
+const GEO = {hi: null, lo: null};
+const gliderGeo = (detail = 1) => detail ? (GEO.hi ||= buildGliderGeo(1)) : (GEO.lo ||= buildGliderGeo(0));
+const bodyMat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.55, metalness:0.05});
+function seaglider(accent = COL.teal, detail = 1){
+  const g = gliderGeo(detail), grp = new THREE.Group();
+  const b = new THREE.Mesh(g.body, bodyMat), a = new THREE.Mesh(g.accent, new THREE.MeshStandardMaterial({color:accent, roughness:0.5}));
+  b.castShadow = a.castShadow = true; grp.add(b, a); grp.userData.accent = a; return grp;
+}
+// many seagliders in two draw calls; per-instance accent colour; body tint dims filtered-out craft
+function fleetMesh(n, detail = 0){
+  const g = gliderGeo(detail);
+  const body = new THREE.InstancedMesh(g.body, bodyMat, n), acc = new THREE.InstancedMesh(g.accent, new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.5}), n);
+  body.castShadow = acc.castShadow = true; body.receiveShadow = true; body.frustumCulled = acc.frustumCulled = false;
+  const w = new THREE.Color(0xffffff); for (let i = 0; i < n; i++){ acc.setColorAt(i, w); }
+  acc.instanceColor.needsUpdate = true;
+  return {body, acc, n};
+}
 
-// ---------- health scale (the one metric that sets color) ----------
-const H = D.health;
-const clamp01 = t => Math.min(1,Math.max(0,t));
-const C_MID = new THREE.Color(0xbdbcb6), C_GAIN = new THREE.Color(0x2a78d6), C_LOSS = new THREE.Color(0xd03b3b);
-const C_SEQ0 = new THREE.Color(0xcde2fb), C_SEQ1 = new THREE.Color(0x184f95);
-const goodness = v => {           // -1 (worst) .. 0 (mid) .. +1 (best)
-  const [lo,mid,hi] = H.range, up = (v-mid)/((hi-mid)||1), down = (mid-v)/((mid-lo)||1);
-  const g = v >= mid ? clamp01(up) : -clamp01(down);
-  return H.good === 'low' ? -g : g;
-};
-function healthColor(v){
-  if (!H || v === null || v === undefined) return C_MID.clone();
-  if (H.mode === 'sequential') return C_SEQ0.clone().lerp(C_SEQ1, clamp01((v-H.range[0])/((H.range[1]-H.range[0])||1)));
-  const g = goodness(v);
-  return g >= 0 ? C_MID.clone().lerp(C_GAIN, g) : C_MID.clone().lerp(C_LOSS, -g);
+/* ---------- text labels (sprites) ---------- */
+function label(text, {size = 0.9, color = '#0B2545', bg = 'rgba(255,255,255,.95)', edge = 'rgba(11,37,69,.16)', weight = 600, top = true} = {}){
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = `${weight} 40px ${FONT}`;
+  g.font = f; const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 68;
+  g.font = f; if (bg){ g.fillStyle = bg; g.beginPath(); g.roundRect(2, 4, w - 4, 60, 30); g.fill(); g.strokeStyle = edge; g.lineWidth = 2; g.stroke(); }
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 36);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false, depthTest:!top}));
+  s.scale.set(size * w / 68, size, 1); if (top) s.renderOrder = 10; return s;
 }
-const healthTag = v => {
-  if (!H || v === null || v === undefined) return '';
-  if (H.mode === 'sequential') return fm(H.key, v);
-  const g = goodness(v);
-  return `${g >= 0 ? '▲' : '▼'} ${v > 0 && H.fmt !== 'text' ? '+' : ''}${fm(H.key, v)}`;
-};
+function setLabel(s, text, o){ const n = label(text, o); s.material.map.dispose(); s.material.map = n.material.map; s.scale.copy(n.scale); }
 
-// ---------- scene ----------
-const sky = document.createElement('canvas'); sky.width = 4; sky.height = 256;
-{ const g = sky.getContext('2d'), gr = g.createLinearGradient(0,0,0,256); gr.addColorStop(0,KIT.sky[0]); gr.addColorStop(0.55,KIT.sky[1]); gr.addColorStop(1,KIT.sky[2]); g.fillStyle = gr; g.fillRect(0,0,4,256); }
-const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace;
-const scene = new THREE.Scene();
-scene.background = skyTex;
-scene.fog = new THREE.Fog(new THREE.Color(KIT.sky[2]), 140, 320);
-const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 700);
-const HOME = {pos:new THREE.Vector3(0,44,72), tar:new THREE.Vector3(0,0,6)};
-const fitHome = () => { const k = Math.min(2.4, Math.max(1, 1.67/camera.aspect)); HOME.pos.set(0, 44*k, 6+66*k); };   // pull back on narrow screens
-fitHome();
-camera.position.copy(HOME.pos);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.maxPolarAngle = Math.PI/2.1; controls.minDistance = 4; controls.maxDistance = 170;
-controls.target.copy(HOME.tar);
-controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
-scene.add(new THREE.HemisphereLight(0xdcecff, KIT.bounce ?? 0x8fae6e, 1.7));
-const sun = new THREE.DirectionalLight(0xfff0d2, 2.7);
-sun.position.set(40,75,45); sun.castShadow = true; sun.shadow.mapSize.set(4096,4096);
-Object.assign(sun.shadow.camera,{left:-85,right:85,top:55,bottom:-50,near:1,far:240});
-sun.shadow.bias = -0.0004; sun.shadow.radius = 3; scene.add(sun);
+/* ---------- the stage: renderer, camera, controls, picking, camera flights ---------- */
+function makeStage(el, o = {}){
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = o.shadows !== false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = o.exposure ?? 1.0;
+  el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  if (o.fog) scene.fog = new THREE.Fog(o.fog[0], o.fog[1], o.fog[2]);
+  const camera = new THREE.PerspectiveCamera(o.fov ?? 38, 1, 0.1, 3000);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = o.min ?? 8; controls.maxDistance = o.max ?? 300;
+  controls.maxPolarAngle = o.maxPolar ?? Math.PI * 0.47; controls.screenSpacePanning = true; controls.zoomToCursor = o.zoomToCursor ?? true; controls.enablePan = o.pan ?? true;
+  const hemi = new THREE.HemisphereLight(0xeef7ff, o.ground ?? 0x9fcad3, o.hemi ?? 1.6); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3df, o.sun ?? 2.1); sun.position.set(...(o.sunPos || [50, 80, 40]));
+  if (renderer.shadowMap.enabled){ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const b = o.shadowBox ?? 80; Object.assign(sun.shadow.camera, {left:-b, right:b, top:b, bottom:-b, near:1, far:400}); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; }
+  scene.add(sun, sun.target);
+  const home = {pos:new THREE.Vector3(...(o.cam || [0, 40, 80])), tar:new THREE.Vector3(...(o.target || [0, 0, 0]))};
+  camera.position.copy(home.pos); controls.target.copy(home.tar);
+  let fitK = 1;
+  const resize = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h;
+    fitK = o.fitAspect ? clamp(o.fitAspect / camera.aspect, 1, 2.2) : 1; camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(el); resize();
+  const homeFor = () => ({pos: home.tar.clone().add(home.pos.clone().sub(home.tar).multiplyScalar(fitK)), tar: home.tar.clone()});
+  camera.position.copy(homeFor().pos);
 
-// ---------- helpers (kits use these) ----------
-const mat = (color, o={}) => { const {glow, noShadow, seg, ...rest} = o; const m = new THREE.MeshStandardMaterial({color, roughness:0.8, metalness:0.02, ...rest});
-  m.emissive = new THREE.Color(glow ?? color); m.emissiveIntensity = glow ? 1 : 0; if (glow) m.userData.glow = true; return m; };
-function box(w,h,l,color,x=0,y=0,z=0,o={}){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,l), mat(color,o));
-  m.position.set(x,y,z); m.castShadow = !o.noShadow; m.receiveShadow = true; return m;
-}
-function cyl(rt,rb,h,color,x=0,y=0,z=0,o={}){
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,o.seg||16), mat(color,o));
-  m.position.set(x,y,z); m.castShadow = !o.noShadow; m.receiveShadow = true; return m;
-}
-function ball(r,color,x=0,y=0,z=0,o={}){
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r,o.seg||14,10), mat(color,o));
-  m.position.set(x,y,z); m.castShadow = !o.noShadow; return m;
-}
-function label(text, {size=0.9, color='#14202e', bg='rgba(255,255,255,.94)', edge='rgba(20,32,46,.18)'}={}){
-  const c = document.createElement('canvas'), g = c.getContext('2d'), f = `700 40px ${FONT}`;
-  g.font = f; const w = Math.ceil(g.measureText(text).width) + 44; c.width = w; c.height = 72;
-  g.font = f; g.fillStyle = bg; g.beginPath(); g.roundRect(2,6,w-4,60,30); g.fill();
-  g.strokeStyle = edge; g.lineWidth = 2; g.stroke();
-  g.fillStyle = color; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,38);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
-  s.scale.set(size*w/72, size, 1); return s;
-}
-function bubble(sym, color){
-  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(48,48,44,0,7); g.fill();
-  g.fillStyle = color; g.beginPath(); g.arc(48,48,36,0,7); g.fill();
-  g.fillStyle = '#fff'; g.font = `700 52px ${FONT}`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(sym,48,52);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
-  s.scale.set(0.6,0.6,1); return s;
-}
-let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-const SKINS = [0xf2c9a0,0xd9a47a,0xb07a52,0x8a5a3a];
-// a walking person; opts: hat (hex), coat (hex), skin (hex)
-function person(shirt, o={}, k=0){
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22,0.5,4,10), mat(new THREE.Color(o.coat ?? shirt))); body.position.y = 0.85; body.castShadow = true; g.add(body);
-  g.add(ball(0.2, o.skin ?? SKINS[k%4], 0,1.5,0));
-  if (o.hat) g.add(cyl(0.2,0.22,0.12,o.hat,0,1.68,0,{seg:12}));
-  g.add(box(0.14,0.5,0.16,0x2b3550,-0.1,0.25,0), box(0.14,0.5,0.16,0x2b3550,0.1,0.25,0));
-  g.userData.body = body; return g;
-}
-const tickers = []; const onTick = fn => tickers.push(fn);
+  // picking
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), picks = new Map(), list = [];
+  function pick(obj, h){ picks.set(obj, h); list.push(obj); return obj; }
+  function unpick(obj){ picks.delete(obj); const i = list.indexOf(obj); if (i >= 0) list.splice(i, 1); }
+  function hitAt(e){ const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+    const objs = list.filter(x => { let v = x; while (v){ if (!v.visible) return false; v = v.parent; } return true; });
+    for (const h of ray.intersectObjects(objs, true)){ let ob = h.object; while (ob && !picks.has(ob)) ob = ob.parent; if (ob){ const hd = picks.get(ob); if (hd.ok && !hd.ok(h)) continue; return {hd, h, ob}; } }
+    return null; }
+  let down = null, moveQ = null;
+  const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+  cv.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 6 || dt > 600) return;
+    const hit = hitAt(e); if (hit && hit.hd.click) hit.hd.click(hit.h, hit.ob, e); else if (o.onEmpty) o.onEmpty(); });
+  cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; moveQ = e; });
+  cv.addEventListener('pointerleave', () => { moveQ = null; hideTip(); cv.style.cursor = ''; });
+  function hover(){ if (!moveQ) return; const e = moveQ; moveQ = null; if (down) return; const hit = hitAt(e);
+    if (hit && hit.hd.hover){ const html = hit.hd.hover(hit.h, hit.ob); cv.style.cursor = hit.hd.click ? 'pointer' : ''; if (html) showTip(e, html); else hideTip(); } else { cv.style.cursor = ''; hideTip(); } }
 
-// ---------- shared environment pieces (kits call these) ----------
-function hall({floor=[0xe6e3db,0xdad6cc], wall=0xf3f1ec, band=0x2a78d6, walls=true, pave=0xd9d6cd, pad=false}={}){
-  const hex = c => '#' + new THREE.Color(c).getHexString();
-  slab(0,0,36,22,pave);
-  const tile = document.createElement('canvas'); tile.width = tile.height = 128; const g = tile.getContext('2d');
-  g.fillStyle = hex(floor[0]); g.fillRect(0,0,128,128); g.fillStyle = hex(floor[1]); g.fillRect(0,0,64,64); g.fillRect(64,64,64,64);
-  const tex = new THREE.CanvasTexture(tile); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14,9); tex.colorSpace = THREE.SRGBColorSpace;
-  const fl = new THREE.Mesh(new THREE.BoxGeometry(28,0.3,18), new THREE.MeshStandardMaterial({map:tex,roughness:0.6}));
-  fl.position.y = 0.15; fl.receiveShadow = true; scene.add(fl);
-  if (walls){
-    scene.add(box(28.6,6,0.4,wall,0,3.15,-9.1));
-    scene.add(box(0.4,1.5,18.6,wall,-14.1,0.9,0), box(0.4,1.5,18.6,wall,14.1,0.9,0));
-    scene.add(box(11.2,1.5,0.4,wall,-8.4,0.9,9.1), box(11.2,1.5,0.4,wall,8.4,0.9,9.1));
-    scene.add(box(28.6,0.7,0.6,band,0,6.15,-9.1));
+  // camera flights
+  let fly = null; const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  function flyTo(pos, tar, d = 1.3){ fly = {t:0, d: reduceMotion ? 0.01 : d, p0:camera.position.clone(), t0:controls.target.clone(), p1:pos.clone(), t1:tar.clone()}; }
+  function goHome(){ const h = homeFor(); flyTo(h.pos, h.tar); }
+  function jumpHome(){ const h = homeFor(); camera.position.copy(h.pos); controls.target.copy(h.tar); controls.update(); }
+  controls.addEventListener('start', () => { fly = null; if (o.onUser) o.onUser(); });
+
+  // loop, paused when the stage is off screen
+  const tickers = []; const clock = new THREE.Clock(); let running = true;
+  new IntersectionObserver(es => { running = es[0].isIntersecting; renderer.setAnimationLoop(running ? loop : null); if (running) clock.getDelta(); }).observe(el);
+  function loop(){
+    const dt = Math.min(clock.getDelta(), 0.05), now = clock.elapsedTime, mv = reduceMotion ? 0 : 1;
+    if (fly){ fly.t += dt / fly.d; const k = ease(Math.min(1, fly.t)); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
+    controls.update(); tickers.forEach(f => f(dt, now, mv)); hover(); renderer.render(scene, camera);
   }
-}
-function trees(n=34, hue=0.33){
-  for (let i=0;i<n;i++){ const x = -78+rnd()*156, back = rnd()>0.45, z = back ? -34+rnd()*20 : 28+rnd()*22;
-    const tr = new THREE.Group(), h = 1.6+rnd()*1.6, leaf = new THREE.Color().setHSL(hue+rnd()*0.04,0.5,0.24+rnd()*0.07);
-    tr.add(box(0.45,1.3,0.45,0x6b4a33,0,0.65,0));
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5,h*1.9,8), mat(leaf)); cone.position.y = 1.3+h*0.85; cone.castShadow = true; tr.add(cone);
-    tr.position.set(x,0,z); scene.add(tr); }
+  renderer.setAnimationLoop(loop);
+  const S = {scene, camera, renderer, controls, sun, hemi, el, pick, unpick, flyTo, goHome, jumpHome, home, tick: f => tickers.push(f), THREE};
+  globalThis.__stage = S; return S;
 }
 
-// ---------- site builders: the places a vehicle travels between ----------
-const SX = -35, DX = 35;                       // where vehicles turn around; kits draw sites at +-42 and the engine pulls them in by 7
-function placeSite(build, dx){ const n = scene.children.length; build(); const g = new THREE.Group(); scene.children.slice(n).forEach(o=>g.add(o)); g.position.x = dx; scene.add(g); }
-const slab = (cx,cz,w,d,color,y=0.03) => { const m = box(w,0.06,d,color,cx,y,cz,{noShadow:true}); m.receiveShadow = true; scene.add(m); return m; };
-function siteLabel(text, x, z, y=10){ const s = label(text,{size:2.2,bg:'rgba(20,32,46,.86)',color:'#ffffff',edge:'rgba(0,0,0,0)'}); s.position.set(x,y,z); scene.add(s); }
-function house(x,z,wall=0xf4efe6,roof=0xb5543c){
-  const g = new THREE.Group(); g.add(box(3,2.2,3,wall,0,1.1,0), box(0.7,1.3,0.1,0x6b4a33,0,0.65,1.55), box(0.8,0.7,0.1,0x9fd3ee,-0.9,1.4,1.55,{glow:0x8ccbe8}));
-  const r = new THREE.Mesh(new THREE.ConeGeometry(2.6,1.6,4), mat(roof)); r.position.y = 3.0; r.rotation.y = Math.PI/4; r.castShadow = true; g.add(r);
-  g.position.set(x,0,z); scene.add(g);
-}
-function neighborhood(cx, text){
-  slab(cx,0,28,20,0xb9cf9c);
-  const walls = [0xf4efe6,0xf1e3c9,0xe6edf4,0xf3d9cf], roofs = [0xb5543c,0x7a5a4a,0x4b6a8a,0x8a4b4b];
-  for (let r=0;r<2;r++) for (let c=0;c<4;c++) house(cx-10.5+c*7, -4.5+r*9, walls[(r+c)%4], roofs[(r*2+c)%4]);
-  siteLabel(text, cx, 0, 8);
-}
-function warehouse(cx, {w=24,d=16,h=7,wall=0xdfe3e8,roof=0x8693a8,band=0x2a78d6,doors=[]}={}){
-  { const back = -d/2-3.5, front = 10.9;                 // pad stops at the sidewalk, never reaches the road (z=11)
-    slab(cx,(back+front)/2,w+6,front-back,0xc9ccce); }
-  scene.add(box(w,h,d,wall,cx,h/2,0), box(w+0.6,0.4,d+0.6,roof,cx,h+0.2,0), box(w+0.1,0.9,d+0.1,band,cx,h-1.3,0));
-  doors.forEach(x=>{ scene.add(box(3.4,3.8,0.2,0x8693a8,x,1.9,d/2+0.05)); for (let k=0;k<5;k++) scene.add(box(3.4,0.06,0.22,0x6b7688,x,0.6+k*0.7,d/2+0.06,{noShadow:true})); });
-}
-function container(x,y,z,color,rot=0){ const c = box(3.6,1.5,1.5,color,x,y,z); c.rotation.y = rot; scene.add(c); return c; }
-function silo(x,z,h=7,color=0xdfe3e8){ scene.add(cyl(1.5,1.5,h,color,x,h/2,z,{seg:18}), cyl(0.2,1.5,1.4,0x8693a8,x,h+0.7,z,{seg:18})); }
-function mast(x,z,h=9){ scene.add(cyl(0.12,0.2,h,0x8693a8,x,h/2,z,{seg:8}), box(1.2,0.2,0.2,0x8693a8,x,h-1.2,z), ball(0.3,0xff4d4d,x,h+0.2,z,{glow:0xff4d4d})); }
-function crane(x,z){ for (const dx of [-2.6,2.6]) scene.add(box(0.3,9,0.3,0xf2a31b,x+dx,4.5,z)); scene.add(box(9,0.4,0.5,0xf2a31b,x,9.2,z), box(0.8,1.2,0.8,0x33415a,x+1,8.2,z)); }
-function glassBlock(x,z,w,h,d,color=0xa9bdd2){ scene.add(box(w,h,d,color,x,h/2,z)); for (let y=1.2;y<h;y+=1.1) scene.add(box(w+0.04,0.45,d+0.04,0x2f4560,x,y,z,{noShadow:true})); scene.add(box(w+0.2,0.3,d+0.2,0x8693a8,x,h+0.15,z)); }
-function pylon(x,z,h=11){ for (const dx of [-0.6,0.6]) for (const dz of [-0.6,0.6]) scene.add(box(0.12,h,0.12,0x8693a8,x+dx*0.6,h/2,z+dz*0.6)); for (const y of [h-1,h-2.8]) scene.add(box(5,0.15,0.15,0x8693a8,x,y,z)); }
-function wires(x0,x1,z,h=11){ for (const dy of [-1,-2.8]) scene.add(box(Math.abs(x1-x0),0.04,0.04,0x20242c,(x0+x1)/2,h+dy,z,{noShadow:true})); }
-function cropField(cx,cz,w,d,color=0x6fae4a){ slab(cx,cz,w,d,0x8a6a45,0.03); for (let k=0;k<Math.floor(d/1.6);k++) slab(cx,cz-d/2+0.8+k*1.6,w-1,0.7,color,0.06); }
-function solarRow(cx,cz,n){ for (let i=0;i<n;i++){ const p = box(3,0.12,1.6,0x2a4f8c,cx+i*3.4,1.1,cz); p.rotation.x = -0.5; scene.add(p, box(0.1,1,0.1,0x8693a8,cx+i*3.4,0.5,cz+0.2)); } }
-
-// ---------- interaction registry ----------
-const interactive = [];
-function register(group, card, view=1){
-  group.userData.card = card; group.userData.view = view; group.userData.hl = 0;
-  group.userData.mats = []; group.traverse(o=>{ o.userData.root = group; if (o.isMesh && !o.material.userData.glow) group.userData.mats.push(o.material); });
-  interactive.push(group); scene.add(group); return group;
-}
-// adds a hit box around what the kit built, then a label above it
-function finalize(g, text, labelSize=0.9){
-  g.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(sz.x+0.2,sz.y+0.2,sz.z+0.2), new THREE.MeshBasicMaterial({visible:false})); hit.position.copy(c); g.add(hit);
-  const lb = label(text,{size:labelSize*1.3}); lb.position.set(c.x, b.max.y+0.8, c.z); g.add(lb);
+/* ---------- a gently moving water surface ---------- */
+function water(w, d, color, {seg = 80, amp = 0.08, speed = 1, opacity = 1, y = 0} = {}){
+  const g = new THREE.PlaneGeometry(w, d, seg, Math.round(seg * d / w)); g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshStandardMaterial({color, roughness:0.35, metalness:0.05, transparent:opacity < 1, opacity, flatShading:true, depthWrite:opacity >= 1});
+  const mesh = new THREE.Mesh(g, m); mesh.position.y = y; mesh.receiveShadow = true;
+  const p = g.attributes.position, base = Float32Array.from(p.array);
+  mesh.userData.wave = (now, k = 1) => { for (let i = 0; i < p.count; i++){ const x = base[i*3], z = base[i*3+2]; p.array[i*3+1] = (Math.sin(x * 0.35 + now * 1.3 * speed) * 0.6 + Math.sin(z * 0.5 + now * 1.7 * speed + x * 0.1) * 0.4) * amp * k; } p.needsUpdate = true; g.computeVertexNormals(); };
+  mesh.userData.wave(0); return mesh;
 }
 
-// ---------- ground, straight road, clouds ----------
-const ground = new THREE.Mesh(new THREE.CircleGeometry(320,64), mat(KIT.ground,{roughness:1}));
-ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
-const LANE0 = 12.3, LANE_GAP = 1.6, ROUTE = KIT.route || {x0:SX, x1:DX};
-{ const R = KIT.road;
-  const road = box(140,0.1,12.4,R.color,0,0,17.2,{noShadow:true,roughness:1}); road.receiveShadow = true; scene.add(road);
-  slab(0,9.9,140,2.4,R.edge ?? 0xd9d6cd,0.04); slab(0,24.8,140,2,R.edge ?? 0xd9d6cd,0.04);
-  const dg = new THREE.BoxGeometry(0.9,0.02,0.09), dm = mat(R.dash,{roughness:1});
-  for (let k=0;k<5;k++) for (let x=-68;x<68;x+=2.2){ const d = new THREE.Mesh(dg,dm); d.position.set(x,0.07,LANE0+LANE_GAP*(k+0.5)); scene.add(d); }
-  KIT.hero(); placeSite(()=>KIT.source(), 7); placeSite(()=>KIT.dest(), -7); }
-const clouds = [];
-for (let i=0;i<6;i++){ const g = new THREE.Group();
-  for (let j=0;j<4;j++){ const s = new THREE.Mesh(new THREE.SphereGeometry(2.4+rnd()*1.8,12,10), new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0xffffff,emissiveIntensity:0.35}));
-    s.position.set(j*2.6+rnd(),rnd()*0.8,rnd()*1.5); s.scale.y = 0.6; g.add(s); }
-  g.position.set(-80+rnd()*160, 34+rnd()*14, -50+rnd()*70); scene.add(g); clouds.push(g); }
+/* ---------- the info card inside the stage ---------- */
+function card(html){ const c = $('#card3d'); c.innerHTML = `<button class="x" aria-label="Close card">×</button>` + html; c.classList.add('open'); c.scrollTop = 0; }
+function closeCard(){ $('#card3d').classList.remove('open'); }
+document.addEventListener('click', e => { if (e.target.closest('#card3d .x')) { closeCard(); if (globalThis.onCardClose) globalThis.onCardClose(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeCard(); if (globalThis.onCardClose) globalThis.onCardClose(); } });
 
-// ---------- cards and insights ----------
-const OV = D.overall;
-function cardFor(slot, it, tag, kind){
-  const keys = slot.card || D.card;
-  const grid = keys.map(k => [fm(k, it.metrics[k]), (MD[k]||{}).label || k]);
-  let ins;
-  if (D.notes && D.notes[it.name]) ins = [statusFor(it), pillText(it), D.notes[it.name]];
-  else if (H && it.health !== null && it.health !== undefined) {
-    const above = H.good === 'low' ? it.health <= OV[H.key] : it.health >= OV[H.key];
-    let t = `${H.label} is ${fm(H.key, it.health)} here, ${above ? 'better' : 'worse'} than the ${fm(H.key, OV[H.key])} overall.`;
-    if (D.watch) t += ` ${D.watch.label} is ${fm(D.watch.key, it.metrics[D.watch.key])} against ${fm(D.watch.key, OV[D.watch.key])} overall.`;
-    ins = [statusFor(it), pillText(it), t];
-  } else ins = [null,'',`${it.name} makes up ${(it.share*100).toFixed(0)}% of ${slot.sizeLabel}.`];
-  return {tag, name: it.name, sub: `${fmt(it.size, slot.sizeFmt)} ${slot.sizeLabel}`, grid, insight: ins};
+// ===== Operator economics: sea level is break-even; profitable routes fly above it, losing routes sink below =====
+const RT = J('d-routes');
+const E0 = {price:6, fare:0.75, lf:75, trips:8, turn:30, kwh:0.18, crew:150, maint:250, dock:40};
+const EK = {days:330, rate:8, years:15, kwhnm:6, taxi:15, hours:16};
+const SL = [['price','Craft price','$M',3,10,0.5,'Marine Corps estimate $5-7M'],['fare','Fare per seat-mile','$',0.3,1.5,0.05,'Quoted range $0.50-$1.00'],['lf','Seats filled','%',40,100,5,''],['trips','One-way trips per day','',2,16,1,''],['turn','Turnaround and charging','min',10,90,5,'Assumption'],['kwh','Electricity price','$/kWh',0.08,0.4,0.01,'Assumption'],['crew','Crew cost per block hour','$',50,400,10,'Assumption, 2 crew'],['maint','Maintenance and insurance per block hour','$',50,600,10,'Assumption'],['dock','Dock fee per trip','$',0,200,5,'Assumption']];
+const E = {...E0}; const em = {m:0, p:null};
+const fmtV = (k, v) => k === 'price' ? `$${v.toFixed(1)}M` : k === 'fare' || k === 'kwh' ? `$${v.toFixed(2)}` : k === 'lf' ? `${v}%` : k === 'turn' ? `${v} min` : k === 'trips' ? String(v) : `$${v}`;
+const money = v => (v < 0 ? '-' : '') + '$' + (Math.abs(v) >= 1e6 ? (Math.abs(v) / 1e6).toFixed(2) + 'M' : Math.round(Math.abs(v)).toLocaleString('en-US'));
+const kmoney = v => (v < 0 ? '-' : '+') + '$' + (Math.abs(v) >= 1e6 ? (Math.abs(v) / 1e6).toFixed(2) + 'M' : Math.round(Math.abs(v) / 1e3) + 'K');
+function ecalc(nm, o){
+  const mi = nm * 1.15078, bh = nm / 160 + EK.taxi / 60, i = EK.rate / 100, crf = i / (1 - Math.pow(1 + i, -EK.years)), fixed = o.price * 1e6 * crf;
+  const fareSeat = o.fare * mi, seats = 12 * o.lf / 100, rev = seats * fareSeat;
+  const parts = [['Crew', o.crew * bh], ['Maintenance and insurance', o.maint * bh], ['Electricity', EK.kwhnm * nm * o.kwh], ['Dock fee', o.dock]];
+  const vc = sum(parts, p => p[1]), maxT = Math.floor(EK.hours / (bh + o.turn / 60));
+  const own = n => fixed / (n * EK.days), profit = n => (rev - vc) * n * EK.days - fixed;
+  return {mi, bh, fixed, fareSeat, seats, rev, parts, vc, maxT, own, profit, beT: rev > vc ? fixed / (EK.days * (rev - vc)) : Infinity, beFare: (vc + own(o.trips)) / seats};
 }
-function statusFor(it){ if (!H || H.mode === 'sequential' || it.health === null || it.health === undefined) return null;
-  const g = goodness(it.health); return g < 0 ? 'bad' : g > 0.45 ? 'good' : null; }
-function pillText(it){ const s = statusFor(it); return s === 'bad' ? (H.badText || 'Needs attention') : s === 'good' ? (H.goodText || 'Strong') : ''; }
-function prep(slot){
-  const items = slot.items, max = Math.max(...items.map(i=>i.size)) || 1, tot = items.reduce((a,i)=>a+i.size,0) || 1;
-  items.forEach(i=>{ i.size01 = i.size/max; i.share = i.size/tot; i.color = healthColor(i.health); i.tag = healthTag(i.health); i.short = i.short || i.name; });
-  return items;
-}
+// every in-range route
+const ROUTES = [];
+RT.forEach((R, m) => { const ps = R.pairs.filter(p => p.waterNm != null && p.waterNm <= 160).sort((a, b) => a.waterNm - b.waterNm);
+  ps.forEach((p, k) => ROUTES.push({m, p, k, nm:p.waterNm, name:`${R.ports[p.a].name} – ${R.ports[p.b].name}`, mkt:R.name})); });
+const shortM = n => n.replace(' & Virgin Islands', ' & USVI').replace(' & Hauraki Gulf', '');
+function evalRoute(r){ const c = ecalc(r.nm, E), n = Math.min(E.trips, c.maxT); return {c, n, capped: E.trips > c.maxT, pr: c.profit(n)}; }
 
-// ---------- build the world ----------
-const SL = D.slots || {};
-const shelfSpots = [[-9.6,-5],[-3.2,-5],[3.2,-5],[9.6,-5],[-9.6,1.2],[-3.2,1.2],[3.2,1.2],[9.6,1.2]];
-const fixtures = SL.fixtures ? prep(SL.fixtures).slice(0,8) : [];
-fixtures.forEach((it,i)=>{
-  const g = KIT.fixture(it);
-  finalize(g, it.tag ? `${it.short}  ${it.tag}` : it.short);
-  g.position.set(shelfSpots[i][0],0.3,shelfSpots[i][1]);
-  register(g, cardFor(SL.fixtures, it, `${W.fixture} · ${SL.fixtures.label}`), 1.3);
+/* ---------- the scene ---------- */
+await fontsReady;
+const X = nm => -40 + nm / 160 * 80, YS = 5.5, YP = p => clamp(p / 1e6, -1.7, 2.6) * YS, LZ = m => -21 + m * 7;
+const S = makeStage($('#stage'), {cam:[-24, 32, 92], target:[-9, 0, 0], min:10, max:240, maxPolar:Math.PI * 0.64, fitAspect:1.6, shadowBox:70, sunPos:[30, 80, 50], hemi:1.55,
+  onEmpty: () => {}});
+// the tank: sea surface, glass walls, sea floor
+{ const surf = new THREE.Mesh(new THREE.PlaneGeometry(92, 52).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color:0x3fb6c4, transparent:true, opacity:0.42, roughness:0.2, side:THREE.DoubleSide, depthWrite:false}));
+  surf.renderOrder = 2; S.scene.add(surf);
+  const glass = new THREE.MeshStandardMaterial({color:0x1d7f93, transparent:true, opacity:0.12, side:THREE.DoubleSide, depthWrite:false});
+  [[92, 10, 0, -5, -26, 0], [92, 10, 0, -5, 26, 0], [52, 10, -46, -5, 0, Math.PI / 2], [52, 10, 46, -5, 0, Math.PI / 2]].forEach(([w, h, x, y, z, r]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass); m.position.set(x, y, z); m.rotation.y = r; S.scene.add(m); });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(92, 52).rotateX(-Math.PI / 2), mat(0x8fb7bf, {roughness:1})); floor.position.y = -10; floor.receiveShadow = true; S.scene.add(floor);
+  const rim = mat(0xf4f7fa); [[92.6, 0, -26], [92.6, 0, 26]].forEach(([w, x, z]) => S.scene.add(box(w, 0.35, 0.35, 0, x, 0, z, {material:rim, noShadow:true}))); [[-46], [46]].forEach(([x]) => S.scene.add(box(0.35, 0.35, 52.6, 0, x, 0, 0, {material:rim, noShadow:true})));
+  // profit ruler on the back wall
+  for (const v of [-1, 0, 1, 2]){ const y = v * YS, ln = box(92, 0.06, 0.06, v === 0 ? 0x0B2545 : 0x9fb0bf, 0, y, -25.9, {noShadow:true}); S.scene.add(ln);
+    const t = label(v === 0 ? '$0 · break-even = sea level' : `${v > 0 ? '+' : '-'}$${Math.abs(v)}M a year`, {size:1.5, bg: v === 0 ? 'rgba(11,37,69,.92)' : 'rgba(255,255,255,.9)', color: v === 0 ? '#fff' : '#0B2545'}); t.center.set(1, 0.5); t.position.set(-47, y, -25.5); S.scene.add(t); }
+  const yl = label('Profit per craft per year', {size:1.5, bg:null}); yl.center.set(1, 0.5); yl.position.set(-47, 2.85 * YS, -25.5); S.scene.add(yl);
+  // distance axis along the front rim
+  for (const nm of [0, 40, 80, 120, 160]){ S.scene.add(box(0.12, 0.9, 0.12, 0x0B2545, X(nm), 0.45, 26.6)); const t = label(`${nm} nm`, {size:1.45}); t.position.set(X(nm), 2.1, 27); S.scene.add(t); }
+  const xl = label('Route length over water →', {size:1.5, bg:null}); xl.position.set(X(80), 4.2, 28); S.scene.add(xl);
+}
+// market lanes
+const laneLab = [];
+RT.forEach((R, m) => { const z = LZ(m); const ln = box(84, 0.03, 0.08, 0xffffff, 0, 0.03, z, {noShadow:true}); ln.material = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.6}); S.scene.add(ln);
+  const t = label(shortM(R.name), {size:1.35}); t.position.set(-45.5, 1.4, z); t.center.set(1, 0.5); S.scene.add(t); laneLab.push(t);
+  S.pick(t, {hover: () => `<b>${esc(R.name)}</b><br>${esc(R.why)}`, click: () => { em.m = m; em.p = null; econUI(); econ(); } }); });
+// routes as seagliders with stems down/up to the surface
+const N = ROUTES.length, FM = fleetMesh(N, 0); FM.body.castShadow = FM.acc.castShadow = false; S.scene.add(FM.body, FM.acc);
+const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.6}), N); stem.frustumCulled = false; S.scene.add(stem);
+const dot = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 14), new THREE.MeshBasicMaterial({color:0xffffff}), N); dot.frustumCulled = false; S.scene.add(dot);
+ROUTES.forEach(r => { r.x = X(r.nm); r.z = LZ(r.m) + ((r.k % 5) - 2) * 0.85; r.y = 0; r.ty = 0; });
+const CP = new THREE.Color(COL.teal), CL = new THREE.Color(COL.orange), CG = new THREE.Color(0x9aa8b4);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), K = 0.5;
+let selMark = new THREE.Group(); { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 10, 40), new THREE.MeshBasicMaterial({color:COL.orange})); ring.rotation.x = Math.PI / 2; selMark.add(ring); selMark.userData.lab = label('', {size:1.4, bg:'rgba(242,107,58,.96)', color:'#fff'}); selMark.userData.lab.position.y = 2.6; selMark.add(selMark.userData.lab); S.scene.add(selMark); }
+S.tick((dt, now, mv) => {
+  ROUTES.forEach((r, i) => { r.y += (r.ty - r.y) * Math.min(1, dt * 4); const bob = Math.sin(now * 1.4 + i) * 0.08 * mv;
+    q.identity(); v3.set(r.x, r.y + bob - (r.y < 0 ? 0.55 * K : 0.15), r.z); sc.set(K, K, K); m4.compose(v3, q, sc); FM.body.setMatrixAt(i, m4); FM.acc.setMatrixAt(i, m4);
+    const h = Math.abs(r.y); v3.set(r.x, r.y < 0 ? r.y : 0, r.z); sc.set(1, Math.max(0.001, h), 1); m4.compose(v3, q, sc); stem.setMatrixAt(i, m4);
+    v3.set(r.x, 0.02, r.z); sc.set(1, 1, 1); m4.compose(v3, q, sc); dot.setMatrixAt(i, m4); });
+  FM.body.instanceMatrix.needsUpdate = FM.acc.instanceMatrix.needsUpdate = stem.instanceMatrix.needsUpdate = dot.instanceMatrix.needsUpdate = true;
+  const s = ROUTES.find(r => r.p === em.p); if (s){ selMark.visible = true; selMark.position.set(s.x, s.y + 0.3, s.z); selMark.children[0].rotation.z += dt * 0.8 * mv; } else selMark.visible = false;
 });
-
-const terminals = SL.terminals ? prep(SL.terminals).slice(0,4) : [];
-const TA = KIT.terminalAt || {x:5.2,z:5.3,dx:1.8,y:0.3};
-if (terminals.length && KIT.terminalBase) KIT.terminalBase();
-terminals.forEach((it,i)=>{
-  const g = KIT.terminal(it);
-  finalize(g, it.short, 0.5);
-  g.children[g.children.length-1].position.y += (i%2)*0.6;   // stagger labels so neighbours don't overlap
-  g.position.set(TA.x+i*TA.dx, TA.y, TA.z);
-  register(g, cardFor(SL.terminals, it, `${W.terminal} · ${SL.terminals.label}`), 0.8);
-});
-
-{ const g = KIT.landmark(D.title.toUpperCase()), at = KIT.signAt || {x:0,y:3,z:-9.4,s:1};   // default: billboard on the back wall
-  g.position.set(at.x,at.y,at.z); g.scale.setScalar(at.s);
-  const tot = OV[H ? H.key : Object.keys(OV)[0]];
-  const st = D.story;
-  register(g,{tag:W.landmark, name:D.title, sub:D.subtitle,
-    grid:D.card.map(k=>[fm(k, OV[k]), (MD[k]||{}).label || k]),
-    insight: st ? [st.kind||'bad', st.title||'Key finding', st.text] : [null,'',`Overall ${H ? H.label + ' is ' + fm(H.key, tot) : ''}.`]}, 1.8); }
-
-const movers = SL.movers ? prep(SL.movers).slice(0,6) : [];
-const maxSpd = Math.max(1, ...movers.map(m=>m.speed ?? m.size));
-const moverObjs = movers.map((it,i)=>{
-  const g = KIT.mover(it);
-  finalize(g, it.tag ? `${it.short}  ${it.tag}` : it.short, 0.75);
-  const L = ROUTE.x1 - ROUTE.x0;
-  g.userData.run = {z:LANE0+LANE_GAP*i, s:((i*0.37)%1)*L, L, dir:i%2 ? -1 : 1, rot:0, pause:0, sp:3.5+7*((it.speed ?? it.size)/maxSpd), lift:KIT.moverLift||0};
-  register(g, cardFor(SL.movers, it, `${W.mover} · ${SL.movers.label}`), 0.9);
-  return g;
-});
-
-// people
-const PAL = ['#4a3aa7','#1baf7a','#eda100','#e87ba4'];
-const ZONES = [[-11,2.5,2.8,7.5],[-11,11,-3,-0.8],[-11,11,-8.2,-7.2]];
-const walkers = [];
-const actorGroups = SL.actors ? SL.actors.items.slice(0,4) : [];
-actorGroups.forEach((it,gi)=>{
-  const col = PAL[gi], letter = (it.short || it.name).trim().charAt(0).toUpperCase();
-  it.color = new THREE.Color(col); it.tag = ''; it.size01 = 1;
-  const card = cardFor(SL.actors, Object.assign(it,{share: it.size/(SL.actors.items.reduce((a,x)=>a+x.size,0)||1)}), `${W.actor} · ${SL.actors.label}`);
-  for (let k=0;k<it.people;k++){
-    const g = KIT.actor ? KIT.actor(col, k) : person(col, {}, k);
-    const bb = bubble(letter, col); bb.position.y = 2.15; g.add(bb);
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.9,2,0.9), new THREE.MeshBasicMaterial({visible:false})); hit.position.y = 1; g.add(hit);
-    const z = ZONES[k%3];
-    g.position.set(z[0]+rnd()*(z[1]-z[0]), 0.3, z[2]+rnd()*(z[3]-z[2]));
-    walkers.push({g, z, tgt:g.position.clone(), sp:0.7+rnd()*0.7, ph:rnd()*6, bubble:bb});
-    register(g, card, 0.5);
-  }
-});
-
-// ---------- HUD ----------
-document.title = D.title;
-$('hTitle').textContent = D.title; $('hSub').textContent = D.subtitle;
-$('kpis').innerHTML = D.kpis.map(k=>`<div class="kpi glass"><b>${fmt(k.value,k.fmt)}</b><span>${k.label}</span></div>`).join('');
-{ const hs = [];
-  if (H){
-    const [lo,mid,hi] = H.range, midPct = H.mode==='sequential' ? 0 : ((mid-lo)/((hi-lo)||1)*100).toFixed(1);
-    const worst = H.good === 'low' ? hi : lo, best = H.good === 'low' ? lo : hi;
-    const grad = H.mode==='sequential' ? 'linear-gradient(90deg,#cde2fb,#184f95)'
-      : H.good === 'low' ? `linear-gradient(90deg,#2a78d6 0%,#bdbcb6 ${midPct}%,#d03b3b 100%)` : `linear-gradient(90deg,#d03b3b 0%,#bdbcb6 ${midPct}%,#2a78d6 100%)`;
-    hs.push(`<h3>${W.fixture} and ${W.mover.toLowerCase()} color = ${H.label}</h3><div class="bar" style="background:${grad}"></div>`);
-    hs.push(H.mode==='sequential' ? `<div class="scale"><span>${fm(H.key,lo)}</span><span>${fm(H.key,H.range[H.range.length-1])}</span></div>`
-      : `<div class="scale"><span>${H.good==='low'?'▲ better':'▼ worse'} ${fm(H.key,lo)}</span><span>${fm(H.key,mid)}</span><span>${H.good==='low'?'▼ worse':'▲ better'} ${fm(H.key,hi)}</span></div>`);
-  }
-  if (actorGroups.length) hs.push(`<h3>${W.actor} = ${SL.actors.label}</h3><div class="row">${actorGroups.map((a,i)=>`<span><i style="background:${PAL[i]}"></i>${a.name}</span>`).join('')}</div>`);
-  const hints = [];
-  if (fixtures.length) hints.push(`${W.fixtureHint} = more ${SL.fixtures.sizeLabel}.`);
-  if (movers.length) hints.push(`${W.moverHint} = more ${SL.movers.sizeLabel}. ${W.mover}s run between ${KIT.from} and ${KIT.to}.`);
-  hs.push(`<p>${hints.join(' ')}</p>`);
-  $('legend').innerHTML = hs.join(''); }
-
-// ---------- interaction ----------
-const picks = []; interactive.forEach(g=>g.traverse(o=>{ if (o.isMesh) picks.push(o); }));
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-const tip = $('tip'), panel = $('panel');
-let hover = null, selected = null, fly = null;
-const rootAt = e => { mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera);
-  const h = ray.intersectObjects(picks,false)[0]; return h ? h.object.userData.root : null; };
-renderer.domElement.addEventListener('pointermove', e=>{
-  if (e.pointerType==='touch') return;
-  hover = rootAt(e); renderer.domElement.style.cursor = hover ? 'pointer' : 'grab';
-  if (hover){ tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px'; tip.textContent = hover.userData.card.name; }
-  else tip.style.display='none';
-});
-let down = null;
-renderer.domElement.addEventListener('pointerdown', e=>{ down=[e.clientX,e.clientY]; controls.autoRotate = false; });
-renderer.domElement.addEventListener('pointerup', e=>{
-  if (!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>5) return;
-  const r = rootAt(e); if (r) select(r); else if (selected) deselect();
-});
-$('close').onclick = deselect; $('reset').onclick = deselect;
-addEventListener('keydown', e=>{ if (e.key==='Escape') deselect(); });
-const wp = new THREE.Vector3();
-const focusPoint = (g, out) => { g.getWorldPosition(out); out.y += 1.2*Math.min(1.4,g.userData.view+0.3); return out; };
-function select(g){
-  selected = g; const c = g.userData.card, [kind, tagline, text] = c.insight;
-  $('pTag').textContent = c.tag; $('pName').textContent = c.name; $('pSub').textContent = c.sub;
-  $('pGrid').innerHTML = c.grid.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
-  const pill = $('pPill'); pill.className = kind || ''; pill.textContent = kind ? (kind==='bad' ? '▼ ' : '▲ ') + tagline : '';
-  $('pIns').textContent = text;
-  panel.classList.add('open'); document.body.classList.add('card');
-  const v = g.userData.view;
-  fly = {t:0, fromPos:camera.position.clone(), fromTar:controls.target.clone(), off:new THREE.Vector3(6*v+2, 4*v+2, 9*v+3)};
+// profit curve on the back wall and the break-even wall
+const curveGeo = new THREE.BufferGeometry(), CN = 161; curveGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CN * 3), 3)); curveGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CN * 3), 3));
+const curve = new THREE.Line(curveGeo, new THREE.LineBasicMaterial({vertexColors:true})); S.scene.add(curve);
+const curveTube = new THREE.Group(); S.scene.add(curveTube);
+const beWall = new THREE.Mesh(new THREE.PlaneGeometry(52, 12), new THREE.MeshBasicMaterial({color:COL.orange, transparent:true, opacity:0.13, side:THREE.DoubleSide, depthWrite:false})); beWall.rotation.y = Math.PI / 2; S.scene.add(beWall);
+const beLine = box(0.18, 0.05, 52, COL.orange, 0, 0.05, 0, {noShadow:true}); S.scene.add(beLine);
+const beLab = label('', {size:1.5, bg:'rgba(242,107,58,.96)', color:'#fff'}); S.scene.add(beLab);
+function beDistance(){ for (let nm = 1; nm <= 160; nm += 0.25){ const c = ecalc(nm, E); if (c.profit(Math.min(E.trips, c.maxT)) >= 0) return nm; } return null; }
+function drawCurve(){
+  const p = curveGeo.attributes.position, col = curveGeo.attributes.color;
+  curveTube.clear();
+  const pts = [];
+  for (let i = 0; i < CN; i++){ const nm = Math.max(1, i), c = ecalc(nm, E), pr = c.profit(Math.min(E.trips, c.maxT)), y = YP(pr); p.setXYZ(i, X(nm), y, -25.6); const cc = pr >= 0 ? CP : CL; col.setXYZ(i, cc.r, cc.g, cc.b); pts.push(new THREE.Vector3(X(nm), y, -25.6)); }
+  p.needsUpdate = col.needsUpdate = true;
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.18, 6), new THREE.MeshBasicMaterial({color:0x0B2545})); curveTube.add(tube);
+  const be = beDistance();
+  beWall.visible = beLine.visible = beLab.visible = be != null;
+  if (be != null){ beWall.position.set(X(be), 0, 0); beLine.position.x = X(be); setLabel(beLab, `Break-even ≈ ${Math.round(be)} nm`, {size:1.5, bg:'rgba(242,107,58,.96)', color:'#fff'}); beLab.position.set(X(be), 7.2, 0); }
+  return be;
 }
-function deselect(){
-  selected = null; panel.classList.remove('open'); document.body.classList.remove('card');
-  fly = {t:0, fromPos:camera.position.clone(), fromTar:controls.target.clone(), home:true};
-}
-addEventListener('resize', ()=>{ camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (!selected && !fly) { fitHome(); camera.position.copy(HOME.pos); } else fitHome(); });
-globalThis.__dw3d = {interactive, select, deselect, counts:{fixtures:fixtures.length, terminals:terminals.length, movers:movers.length, people:walkers.length}};
+S.pick(FM.body, {hover: h => tipFor(ROUTES[h.instanceId]), click: h => pickRoute(ROUTES[h.instanceId])});
+S.pick(stem, {hover: h => tipFor(ROUTES[h.instanceId]), click: h => pickRoute(ROUTES[h.instanceId])});
+function tipFor(r){ const v = evalRoute(r); return `<b>${esc(r.name)}</b><br>${esc(r.mkt)} · ${Math.round(r.nm)} nm by water<br>${v.pr >= 0 ? 'Makes' : 'Loses'} <b>${money(Math.abs(v.pr))}</b> per craft a year at ${v.n} trips a day${v.capped ? ` (only ${v.c.maxT} fit)` : ''}<br>Break-even: ${isFinite(v.c.beT) ? v.c.beT.toFixed(1) + ' trips a day' : 'never at this fare'}`; }
+function pickRoute(r){ em.m = r.m; em.p = r.p; econUI(); econ(); routeCard(r); }
+function routeCard(r){ const v = evalRoute(r), c = v.c;
+  card(`<div class="ctag">${esc(r.mkt)}</div><h3>${esc(r.name)}</h3><span class="pillr ${v.pr >= 0 ? 'good' : 'bad'}">${v.pr >= 0 ? 'Above sea level: makes money' : 'Below sea level: loses money'}</span>
+  <div class="cgrid"><div><b>${Math.round(r.nm)} nm</b><span>by water, ${Math.round(c.bh * 60)} min</span></div><div><b>${kmoney(v.pr)}</b><span>per craft a year</span></div><div><b>${isFinite(c.beT) ? Math.ceil(c.beT) : 'Never'}</b><span>break-even trips/day</span></div><div><b>${c.maxT}</b><span>max trips in 16 h</span></div></div>
+  <h4>One trip</h4><p class="ctext">Revenue <b>${money(c.rev)}</b> (${c.seats.toFixed(1)} seats × ${money(c.fareSeat)}). Running cost <b>${money(c.vc)}</b>, plus <b>${money(c.own(v.n))}</b> towards the craft at ${v.n} trips a day.</p>
+  <p class="ctext" style="color:var(--mut)">${v.capped ? `You asked for ${E.trips} trips a day but only ${c.maxT} fit in a 16-hour day, so the craft is shown at ${c.maxT}. ` : ''}Move the sliders to see it rise or sink. The cards below the 3D view break the trip down.</p>`); }
+globalThis.onCardClose = () => {};
+$('#reset3d').addEventListener('click', () => { closeCard(); S.goHome(); });
 
-// ---------- loop ----------
-const clock = new THREE.Clock(); const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
-const lastFocus = new THREE.Vector3(); let haveFocus = false;
-renderer.setAnimationLoop(()=>{
-  const dt = Math.min(clock.getDelta(),0.05), now = clock.elapsedTime, mv = reduceMotion ? 0 : 1;
-  moverObjs.forEach(g=>{ const u = g.userData.run;
-    if (u.pause > 0) u.pause -= dt;
-    else { u.s += u.dir*u.sp*dt*mv; if (u.s >= u.L){ u.s = u.L; u.dir = -1; u.pause = 1.4; } else if (u.s <= 0){ u.s = 0; u.dir = 1; u.pause = 1.4; } }
-    u.rot += ((u.dir > 0 ? 0 : Math.PI) - u.rot) * Math.min(1, dt*4);
-    g.position.set(ROUTE.x0 + u.s, 0.05 + u.lift, u.z); g.rotation.y = u.rot; });
-  walkers.forEach(w=>{
-    const d = w.tgt.clone().sub(w.g.position); d.y = 0;
-    if (d.length() < 0.15) w.tgt.set(w.z[0]+rnd()*(w.z[1]-w.z[0]), 0.3, w.z[2]+rnd()*(w.z[3]-w.z[2]));
-    else { d.normalize(); w.g.position.addScaledVector(d, w.sp*dt*mv); w.g.rotation.y = Math.atan2(d.x,d.z); }
-    w.g.userData.body.position.y = 0.85 + Math.abs(Math.sin(now*6*w.sp+w.ph))*0.05*mv;
-    w.bubble.position.y = 2.15 + Math.sin(now*2+w.ph)*0.06*mv;
-  });
-  clouds.forEach(c=>{ c.position.x += dt*0.8*mv; if (c.position.x > 100) c.position.x = -100; });
-  tickers.forEach(f=>f(dt, now, mv));
-  interactive.forEach(g=>{ const u = g.userData, goal = (g===hover||g===selected) ? 0.35 : 0;
-    if (Math.abs(u.hl-goal) > 0.003){ u.hl += (goal-u.hl)*0.2; u.mats.forEach(m=>{ m.emissiveIntensity = u.hl; }); } });
-  if (selected){
-    focusPoint(selected, wp);
-    if (fly && !fly.home){ fly.t = Math.min(1, fly.t+dt/1.1); const e = ease(fly.t);
-      controls.target.lerpVectors(fly.fromTar, wp, e); camera.position.lerpVectors(fly.fromPos, wp.clone().add(fly.off), e);
-      if (fly.t>=1){ fly = null; lastFocus.copy(wp); haveFocus = true; } }
-    else if (haveFocus){ const dl = wp.clone().sub(lastFocus); camera.position.add(dl); controls.target.add(dl); lastFocus.copy(wp); }
-  } else haveFocus = false;
-  if (fly && fly.home){ fly.t = Math.min(1, fly.t+dt/1.1); const e = ease(fly.t);
-    controls.target.lerpVectors(fly.fromTar, HOME.tar, e); camera.position.lerpVectors(fly.fromPos, HOME.pos, e);
-    if (fly.t>=1) fly = null; }
-  controls.update(); renderer.render(scene, camera);
-});
-const loadEl = $('load'); loadEl.style.opacity = 0; setTimeout(()=>loadEl.remove(), 700);
+function update3d(){
+  const prof = new Array(RT.length).fill(0), cnt = new Array(RT.length).fill(0);
+  let pos = 0, best = null;
+  ROUTES.forEach((r, i) => { const v = evalRoute(r); r.ty = YP(v.pr); r.v = v; FM.acc.setColorAt(i, v.capped ? CG : v.pr >= 0 ? CP : CL); stem.setColorAt(i, v.pr >= 0 ? CP : CL); dot.setColorAt(i, v.pr >= 0 ? CP : CL);
+    cnt[r.m]++; if (v.pr >= 0){ prof[r.m]++; pos++; } if (!best || v.pr > best.v.pr) best = r; });
+  FM.acc.instanceColor.needsUpdate = stem.instanceColor.needsUpdate = dot.instanceColor.needsUpdate = true;
+  RT.forEach((R, m) => setLabel(laneLab[m], `${shortM(R.name)} · ${prof[m]} of ${cnt[m]} pay`, {size:1.35}));
+  const be = drawCurve();
+  flip($('#e1 .flip'), String(pos)); $('#e1u').textContent = `of ${N}`; $('#e1 .kc').innerHTML = `at <b>${E.trips}</b> trips a day, $${E.fare.toFixed(2)} per seat-mile`;
+  flip($('#e2 .flip'), Math.round(100 * pos / N) + '%'); $('#e2 .kc').textContent = 'of in-range routes make money';
+  flip($('#e3 .flip'), be != null ? Math.round(be) + ' nm' : 'None'); $('#e3 .kc').textContent = be != null ? 'shortest route that breaks even' : 'no route length breaks even';
+  flip($('#e4 .flip'), kmoney(best.v.pr)); $('#e4 .kc').textContent = `${best.name}, ${Math.round(best.nm)} nm`;
+  const s = ROUTES.find(r => r.p === em.p); if (s) setLabel(selMark.userData.lab, `${s.name} · ${kmoney(s.v.pr)}`, {size:1.4, bg:'rgba(242,107,58,.96)', color:'#fff'});
+  $('#legendNote').textContent = `${pos} of ${N} routes above sea level at these assumptions.`;
+  if ($('#card3d').classList.contains('open') && s) routeCard(s);
+}
+
+/* ---------- controls, results, cost breakdown, sensitivity (from the 2D dashboard) ---------- */
+function econUI(){
+  $('#emkt').innerHTML = RT.map((r, i) => `<option value="${i}"${i === em.m ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
+  const R = RT[em.m], ps = R.pairs.filter(p => p.waterNm != null && p.waterNm <= 160).sort((a, b) => (R.ports[a.a].name + R.ports[a.b].name).localeCompare(R.ports[b.a].name + R.ports[b.b].name));
+  if (!em.p || !ps.includes(em.p)) { const s = R.ports.findIndex(p => p.name === R.start); em.p = ps.filter(p => p.a === s || p.b === s).sort((a, b) => b.waterNm - a.waterNm)[0] || ps[0]; if (R.id === 'us-northeast') em.p = ps.find(p => [p.a, p.b].map(k => R.ports[k].name).sort().join() === 'Boston,Nantucket') || em.p; }
+  $('#eroute').innerHTML = ps.map(p => `<option value="${R.pairs.indexOf(p)}"${p === em.p ? ' selected' : ''}>${esc(R.ports[p.a].name)} – ${esc(R.ports[p.b].name)} (${Math.round(p.waterNm)} nm)</option>`).join('');
+  $('#sliders').innerHTML = SL.map(([k, l, u, mn, mx, stp, note]) => `<div><label for="s-${k}"><span>${esc(l)}</span><output id="o-${k}">${fmtV(k, E[k])}</output></label><input type="range" id="s-${k}" data-k="${k}" min="${mn}" max="${mx}" step="${stp}" value="${E[k]}">${note ? `<div class="src-tag">${esc(note)}</div>` : ''}</div>`).join('');
+}
+function econ(){
+  const R = RT[em.m], p = em.p; if (!p) return;
+  const A = R.ports[p.a].name, B = R.ports[p.b].name, c = ecalc(p.waterNm, E), name = `${A}–${B}`, fare = `$${E.fare.toFixed(2)} per seat-mile`;
+  $('#econH').textContent = !isFinite(c.beT) ? `At ${fare}, ${name} loses money on every trip before the craft is paid for` : Math.ceil(c.beT) > c.maxT ? `At ${fare}, ${name} needs ${Math.ceil(c.beT)} trips a day to break even, more than the ${c.maxT} that fit in a day` : `At ${fare}, a Viceroy on ${name} breaks even at ${Math.ceil(c.beT)} one-way trips a day`;
+  $('#econSub').textContent = `${Math.round(p.waterNm)} nm by water, about ${Math.round(c.bh * 60)} minutes dock to dock. Ticket price ${money(c.fareSeat)} per seat, with ${c.seats.toFixed(1)} of 12 seats filled.`;
+  const pr = c.profit(E.trips), over = E.trips > c.maxT;
+  $('#eres').innerHTML = `<div><b>${isFinite(c.beT) ? Math.ceil(c.beT) : 'Never'}</b><span>break-even trips a day (max ${c.maxT})</span></div><div><b style="color:${pr >= 0 ? 'var(--teal)' : 'var(--or)'}">${money(pr)}</b><span>profit per craft per year at ${E.trips} trips a day${over ? ' <span class="warn">(more than fit in a day)</span>' : ''}</span></div><div><b>${money(c.beFare)}</b><span>break-even ticket per seat, vs ${money(c.fareSeat)} charged</span></div>`;
+  const parts = [['Craft ownership', c.own(E.trips)], ...c.parts], cost = sum(parts, x => x[1]), mx = Math.max(cost, c.rev), cols = ['var(--ink)','var(--grey)','color-mix(in srgb,var(--grey) 60%,var(--bg))','var(--or)','var(--tealS)'];
+  $('#estack').innerHTML = `<div class="lr"><span class="ln">Revenue<small>${c.seats.toFixed(1)} seats x ${money(c.fareSeat)}</small></span><span class="lt"><i class="bar" style="width:${100 * c.rev / mx}%"></i></span><span class="lv">${money(c.rev)}</span></div><div class="lr"><span class="ln">Cost<small>${parts.map(x => `${x[0]} ${money(x[1])}`).join(', ')}</small></span><span class="lt" style="display:flex;gap:2px;height:16px;top:0">${parts.map((x, i) => `<i style="display:block;height:16px;margin-top:5px;width:${100 * x[1] / mx}%;background:${cols[i]};border-radius:2px" title="${esc(x[0])}: ${money(x[1])}"></i>`).join('')}</span><span class="lv">${money(cost)}</span></div><div class="legend">${parts.map((x, i) => `<span><i style="width:12px;height:12px;border-radius:2px;background:${cols[i]}"></i>${esc(x[0])}</span>`).join('')}</div>`;
+  $('#sensH').textContent = `Profit per craft per year on ${name}, by trips a day`;
+  drawSens(); update3d();
+}
+const sensS = $('#sens svg');
+function drawSens(){
+  const W = sensS.clientWidth, H = sensS.clientHeight; if (!W || !em.p) return;
+  const c = ecalc(em.p.waterNm, E), m = {l:64, r:16, t:16, b:30}, xs = d3.range(2, 17), ys = xs.map(n => c.profit(n));
+  const x = d3.scaleLinear().domain([2, 16]).range([m.l, W - m.r]), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), y = d3.scaleLinear().domain([lo, hi]).nice().range([H - m.b, m.t]);
+  let s = '';
+  if (c.maxT < 16) s += `<rect x="${x(Math.max(2, c.maxT + 0.5))}" y="${m.t}" width="${W - m.r - x(Math.max(2, c.maxT + 0.5))}" height="${H - m.b - m.t}" fill="var(--grey)" fill-opacity=".18"/>`;
+  s += y.ticks(4).map(v => `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '$0' : (v < 0 ? '-' : '') + '$' + (Math.abs(v) / 1e6).toFixed(1) + 'M'}</text>`).join('');
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  s += xs.filter(n => W >= 520 || n % 2 === 0).map(n => `<text class="ax" x="${x(n)}" y="${H - 8}" text-anchor="middle">${n}</text>`).join('');
+  s += `<path d="${d3.line().x((d, i) => x(xs[i])).y(d => y(d))(ys)}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+  s += `<circle cx="${x(E.trips)}" cy="${y(c.profit(E.trips))}" r="6" fill="var(--or)" stroke="#fff" stroke-width="2"/>`;
+  if (isFinite(c.beT) && c.beT >= 2 && c.beT <= 16) s += `<line x1="${x(c.beT)}" x2="${x(c.beT)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${x(c.beT) + 6}" y="${m.t + 12}">break-even ${c.beT.toFixed(1)}</text>`;
+  sensS.innerHTML = s;
+}
+new ResizeObserver(drawSens).observe($('#sens'));
+function focusSel(){ const s = ROUTES.find(r => r.p === em.p); if (!s) return; S.flyTo(new THREE.Vector3(s.x + 6, Math.max(8, s.ty + 10), s.z + 26), new THREE.Vector3(s.x, s.ty * 0.5, s.z), 1.2); }
+$('#emkt').addEventListener('change', e => { em.m = +e.target.value; em.p = null; econUI(); econ(); focusSel(); });
+$('#eroute').addEventListener('change', e => { em.p = RT[em.m].pairs[+e.target.value]; econ(); focusSel(); routeCard(ROUTES.find(r => r.p === em.p)); });
+$('#sliders').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; E[k] = +e.target.value; $('#o-' + k).textContent = fmtV(k, E[k]); econ(); });
+$('#ereset').addEventListener('click', () => { Object.assign(E, E0); econUI(); econ(); });
+econUI(); econ();
+document.body.classList.add('ready');
 
 </script>
 </body>
